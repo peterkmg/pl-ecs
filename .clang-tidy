@@ -1,0 +1,21 @@
+---
+Checks: 'bugprone-*, cert-*, clang-diagnostic-*,clang-analyzer-*, cppcoreguidelines-*, google-*, llvm-*, misc-*, modernize-*, performance-*, readability-*, -google-runtime-int'
+WarningsAsErrors: ''
+HeaderFileExtensions:
+  - h
+  - hh
+  - hpp
+  - hxx
+ImplementationFileExtensions:
+  - c
+  - cc
+  - cpp
+  - cxx
+HeaderFilterRegex: ''
+ExcludeHeaderFilterRegex: ''
+FormatStyle:     none
+User:            pk
+CheckOptions:
+  - key: cppcoreguidelines-avoid-c-arrays.AllowStringArrays
+    value: true
+

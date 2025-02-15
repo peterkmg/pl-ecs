@@ -1,0 +1,12 @@
+{
+  "configurations": [
+    {
+      "type": "lldb",
+      "request": "launch",
+      "name": "Debug (LLDB)",
+      "program": "${workspaceFolder}/build/projects/game/PLGame.exe",
+      "args": [],
+      "cwd": "${workspaceFolder}"
+    }
+  ]
+}

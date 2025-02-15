@@ -1,0 +1,7 @@
+{
+  "[cpp]": {
+    "editor.defaultFormatter": "xaver.clang-format"
+  },
+  "clang-format.executable": "clang-format",
+  "clangd.path": "clangd"
+}

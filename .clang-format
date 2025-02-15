@@ -1,0 +1,15 @@
+---
+Language: Cpp
+BasedOnStyle: Google
+
+Standard: Latest
+UseTab: AlignWithSpaces
+TabWidth: 2
+IndentWidth: 2
+
+PointerAlignment: Left
+
+AlignConsecutiveDeclarations: true
+
+SortIncludes: true
+SortUsingDeclarations: true
