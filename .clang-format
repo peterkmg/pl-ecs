@@ -2,8 +2,8 @@
 Language: Cpp
 BasedOnStyle: Google
 
+UseTab: Never
 Standard: Latest
-UseTab: AlignWithSpaces
 TabWidth: 2
 IndentWidth: 2
 

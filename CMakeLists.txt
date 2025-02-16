@@ -35,7 +35,7 @@ if(NOT DEFINED VCPKG_TARGET_TRIPLET)
   elseif(APPLE)
     set(VCPKG_TARGET_TRIPLET "x64-osx")
   else()
-    set(VCPKG_TARGET_TRIPLET "x64-linux")
+    set(VCPKG_TARGET_TRIPLET "x64-linux-dynamic")
   endif()
 endif()
 
