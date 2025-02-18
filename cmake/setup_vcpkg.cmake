@@ -1,0 +1,30 @@
+option(USE_SYSTEM_VCPKG "Use system vcpkg" OFF)
+
+if(USE_SYSTEM_VCPKG)
+  set_from_environment(VCPKG_ROOT)
+else()
+  set(VCPKG_ROOT ${CMAKE_SOURCE_DIR}/external/vcpkg)
+endif()
+
+if(NOT DEFINED VCPKG_ROOT OR NOT EXISTS ${VCPKG_ROOT})
+  set(msg "VCPKG_ROOT is not defined and/or submodules aren't initialized!")
+  set(msg "${msg}\nUse commands below to initialize:")
+  set(msg "${msg}\n  git submodule init")
+  set(msg "${msg}\n  git submodule update")
+  message(FATAL_ERROR ${msg})
+endif()
+
+if(NOT DEFINED VCPKG_TARGET_TRIPLET)
+  if(WIN32)
+    set(VCPKG_TARGET_TRIPLET "x64-windows")
+  elseif(APPLE)
+    set(VCPKG_TARGET_TRIPLET "x64-osx")
+  else()
+    set(VCPKG_TARGET_TRIPLET "x64-linux-dynamic")
+  endif()
+endif()
+
+set(VCPKG_OVERLAY_PORTS ${CMAKE_SOURCE_DIR}/external/vcpkg-overlay)
+
+set(CMAKE_TOOLCHAIN_FILE ${VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake)
+include(${VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake)

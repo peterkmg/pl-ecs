@@ -1,7 +1,7 @@
-#include <blabla.h>
+#include <TestClass.h>
 
-auto main() -> i32_t {
-	i32_t t = 0;
-	TestClass::test();
-	return 0;
+i32_t main() {
+  TestClass testClass;
+  testClass.test();
+  return 0;
 }

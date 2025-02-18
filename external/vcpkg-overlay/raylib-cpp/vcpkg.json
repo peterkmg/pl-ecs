@@ -1,0 +1,23 @@
+{
+  "name": "raylib-cpp",
+  "version-string": "5.5.0",
+  "port-version": 1,
+  "description": "",
+  "homepage": "https://github.com/RobLoach/raylib-cpp",
+  "dependencies": [
+    {
+      "name": "vcpkg-cmake",
+      "host": true
+    },
+    {
+      "name": "vcpkg-cmake-config",
+      "host": true
+    }
+  ],
+  "overrides": [
+    {
+      "name": "raylib",
+      "version": "5.5.0"
+    }
+  ]
+}
