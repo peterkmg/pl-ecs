@@ -1,40 +1,35 @@
 project("PLGame" VERSION 1.0.0 LANGUAGES CXX)
 
+set(game ${PROJECT_NAME})
+
 file(GLOB_RECURSE headers "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h")
 file(GLOB_RECURSE sources "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
 
 find_package(fmt CONFIG REQUIRED)
-find_package(doctest CONFIG REQUIRED)
 
-add_executable(${PROJECT_NAME} ${headers} ${sources})
-target_compile_definitions(${PROJECT_NAME} PRIVATE _UNICODE)
-target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_23)
-target_precompile_headers(${PROJECT_NAME} PRIVATE PCH.h)
-target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/include)
-target_link_libraries(${PROJECT_NAME} PRIVATE PLEngine fmt::fmt doctest::doctest)
+set(dependencies fmt::fmt)
 
-install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION bin)
+add_executable(${game} ${headers} ${sources})
+
+set_target_properties(${game} PROPERTIES ENABLE_EXPORTS ON)
+
+# target_compile_options(${game} PRIVATE -Wall -Wextra)
+target_compile_definitions(${game} PRIVATE _UNICODE)
+target_compile_features(${game} PRIVATE cxx_std_23)
+target_precompile_headers(${game} PRIVATE PCH.h)
+target_link_libraries(${game} PRIVATE ${engine} ${dependencies})
 
 if(WIN32)
-  foreach(entry ${PLEngine_LIBS})
-    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-      COMMAND ${CMAKE_COMMAND} -E copy ${entry} ${CMAKE_CURRENT_BINARY_DIR}
-    )
-  endforeach()
+  file(GLOB engine_libs "${${engine}_BINARY_DIR}/*.dll" "${${engine}_BINARY_DIR}/*.pdb")
+
+  add_custom_command(TARGET ${game} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${engine_libs} $<TARGET_FILE_DIR:${game}>
+    COMMAND_EXPAND_LISTS
+  )
 endif()
 
 # ---- Tests ----
 if(BUILD_TESTING)
-  enable_testing()
-
-  list(FILTER sources EXCLUDE REGEX "main.cpp$")
-
-  add_executable(${PROJECT_NAME}Test ${headers} ${sources})
-  target_compile_definitions(${PROJECT_NAME}Test PRIVATE _UNICODE BUILD_UNIT_TESTS)
-  target_compile_features(${PROJECT_NAME}Test PRIVATE cxx_std_23)
-  target_precompile_headers(${PROJECT_NAME}Test PRIVATE PCH.h)
-  target_include_directories(${PROJECT_NAME}Test PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/include)
-  target_link_libraries(${PROJECT_NAME}Test PRIVATE PLEngine fmt::fmt doctest::doctest)
-
-  doctest_discover_tests(${PROJECT_NAME}Test)
+  add_ut(${game} ${dependencies})
+  target_include_directories(${game}Test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 endif()

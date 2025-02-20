@@ -1,17 +1,15 @@
-using i8_t = char;
-using i16_t = short;
-using i32_t = int;
-using i64_t = long long;
-using u8_t = unsigned char;
-using u16_t = unsigned short;
-using u32_t = unsigned int;
-using u64_t = unsigned long long;
-using f32_t = float;
-using f64_t = double;
+using i8_t   = char;
+using i16_t  = short;
+using i32_t  = int;
+using i64_t  = long long;
+using u8_t   = unsigned char;
+using u16_t  = unsigned short;
+using u32_t  = unsigned int;
+using u64_t  = unsigned long long;
+using f32_t  = float;
+using f64_t  = double;
 using f128_t = long double;
-using b8_t = bool;
-
-#include <raylib-cpp.hpp>
+using b8_t   = bool;
 
 #ifdef _WIN32
 
@@ -51,24 +49,18 @@ using b8_t = bool;
 #define NOMSG              // typedef MSG and associated routines
 #define NOOPENFILE         // OpenFile(), OemToAnsi, AnsiToOem, and OF_*
 #define NOSCROLL           // SB_* and scrolling routines
-#define NOSERVICE     // All Service Controller routines, SERVICE_ equates, etc.
-#define NOSOUND       // Sound driver routines
-#define NOTEXTMETRIC  // typedef TEXTMETRIC and associated routines
-#define NOWH          // SetWindowsHook and WH_*
-#define NOWINOFFSETS  // GWL_*, GCL_*, associated routines
-#define NOCOMM        // COMM driver routines
-#define NOKANJI       // Kanji support stuff.
-#define NOHELP        // Help engine interface.
-#define NOPROFILER    // Profiler interface.
-#define NODEFERWINDOWPOS  // DeferWindowPos routines
-#define NOMCX             // Modem Configuration Extensions
-                          //
-#endif                    // _WIN32
+#define NOSERVICE          // All Service Controller routines, SERVICE_ equates, etc.
+#define NOSOUND            // Sound driver routines
+#define NOTEXTMETRIC       // typedef TEXTMETRIC and associated routines
+#define NOWH               // SetWindowsHook and WH_*
+#define NOWINOFFSETS       // GWL_*, GCL_*, associated routines
+#define NOCOMM             // COMM driver routines
+#define NOKANJI            // Kanji support stuff.
+#define NOHELP             // Help engine interface.
+#define NOPROFILER         // Profiler interface.
+#define NODEFERWINDOWPOS   // DeferWindowPos routines
+#define NOMCX              // Modem Configuration Extensions
+                           //
+#endif                     // _WIN32
 
-#if defined(BUILD_UNIT_TESTS)
-#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
-#else
-#define DOCTEST_CONFIG_DISABLE
-#endif  // BUILD_UNIT_TESTS
-
-#include <doctest/doctest.h>
+#include <raylib.h>

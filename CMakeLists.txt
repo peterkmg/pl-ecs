@@ -7,6 +7,13 @@ include(cmake/setup_base.cmake)
 include(cmake/setup_vcpkg.cmake)
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake/modules")
 
+if(BUILD_TESTING)
+  message(STATUS "Build unit tests: Enabled.")
+  enable_testing()
+else()
+  message(STATUS "Build unit tests: Disabled.")
+endif()
+
 # ---- Submodules ----
 add_subdirectory("projects/engine")
 add_subdirectory("projects/game")
