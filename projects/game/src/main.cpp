@@ -1,6 +1,12 @@
+// #include <GameEngine.h>
+#include <ComponentRegistry.h>
 #include <GameEngine.h>
 #include <Logger.h>
+#include <SystemRegistry.h>
 
+#include "systems/MovementSystem.h"
+
+// TODO(pk): Move to config
 constexpr i16_t INIT_WIDTH     = 1280;
 constexpr i16_t INIT_HEIGHT    = 720;
 constexpr i16_t INIT_FPS_LIMIT = 60;
@@ -13,19 +19,24 @@ constexpr const char* LOG_PATTERN = "[%H:%M:%S %z] [%^%l%$] [thread %t] %v";
 constexpr LogLevel LOG_LEVEL = LogLevel::TRACE;
 
 i32_t main() {
-  auto* engine = GameEngine::Get();
+  auto engineComponents = ComponentRegistry::BeginRegistration()
+                              .RegisterComponent<Position2D>()
+                              .RegisterComponent<Position3D>()
+                              .RegisterComponent<Velocity2D>()
+                              .RegisterComponent<Velocity3D>()
+                              .FinishRegistration();
 
-  engine->Initialize(
-      {.windowWidth = INIT_WIDTH, .windowHeight = INIT_HEIGHT, .windowTitle = TITLE, .fps = INIT_FPS_LIMIT},
-      {.logName = LOG_NAME, .logFile = LOG_FILE, .logPattern = LOG_PATTERN, .logLevel = LOG_LEVEL}
-  );
+  auto engineSystems = SystemRegistry::BeginRegistration(engineComponents)
+                           .registerSystem<MovementSystem3D>()
+                           .finishRegistration();
 
-  auto* log = Log::Get();
+  GameEngine engine(engineComponents, engineSystems);
+  // auto* log = Log::Get();
 
-  log->Trace("Engine Initialized.");
+  // log->Trace("Engine Initialized.");
 
   {}
 
-  engine->Run();
+  // engine->Run();
   return 0;
 }

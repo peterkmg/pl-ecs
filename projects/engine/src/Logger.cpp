@@ -7,11 +7,18 @@
 
 #include <memory>
 
-#include "GameEngine.h"
+#include "config/EngineDefaults.h"
+
+struct LogConfig {
+  std::string logName    = kDefaultLogName;
+  std::string logFile    = kDefaultLogFile;
+  std::string logPattern = kDefaultLogPattern;
+  LogLevel    logLevel   = LogLevel::TRACE;
+};
 
 class Log::Logger : public spdlog::logger {
  public:
-  explicit Logger(EngineLogConfig& a_cfg)
+  explicit Logger(const LogConfig& a_cfg)
       : spdlog::logger(
             a_cfg.logName,
             spdlog::sinks_init_list{
@@ -34,7 +41,8 @@ class Log::Logger : public spdlog::logger {
   }
 };
 
-Log::Log() : m_logger(std::make_unique<Logger>(GameEngine::Get()->GetLogConfig())) {};
+// TODO(pk): GameEngine is no longer a singleton, find other way to pass config at construction
+Log::Log() : m_logger(std::make_unique<Logger>(LogConfig{})) {};
 
 Log* Log::Get() {
   static Log instance;

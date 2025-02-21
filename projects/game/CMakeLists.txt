@@ -7,7 +7,7 @@ file(GLOB_RECURSE sources "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
 
 find_package(fmt CONFIG REQUIRED)
 
-set(dependencies fmt::fmt)
+set(dependencies fmt::fmt raylib)
 
 add_executable(${game} ${headers} ${sources})
 
