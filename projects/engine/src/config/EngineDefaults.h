@@ -2,8 +2,6 @@
 
 #include <string>
 
-#include "../Logger.h"
-
 constexpr i16_t       kDefaultWidth  = 800;
 constexpr i16_t       kDefaultHeight = 600;
 constexpr const char* kDefaultTitle  = "PLEngine Window";

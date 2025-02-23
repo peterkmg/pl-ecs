@@ -10,7 +10,7 @@ IndentWidth: 2
 DerivePointerAlignment: false
 PointerAlignment: Left
 
-AlignAfterOpenBracket: BlockIndent
+AlignAfterOpenBracket: Align
 AlignConsecutiveAssignments: true
 AlignConsecutiveBitFields: true
 AlignConsecutiveDeclarations: true

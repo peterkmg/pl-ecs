@@ -7,32 +7,29 @@
 #include "ecs/Component.h"
 #include "ecs/System.h"
 
-template <typename... T>
+template <typename... S>
 class EngineSystems {
  public:
-  using EngineSystemsTuple = std::tuple<T...>;
+  using EngineSystemsTuple = std::tuple<S...>;
 };
 
 class SystemRegistry {
  public:
-  template <TupleWithDerivedComponents RCTuple, CStorage CS, typename... S>
+  template <CStorage CS, typename... S>
   class Registrar {
    public:
-    template <template <typename> class System>
-      requires DerivedSystem<CS, System<CS>> &&
-               RTupleIsSubsetOfLTuple<RCTuple, typename System<CS>::RequiredComponentsTuple>
+    template <template <typename> class Sys>
+      requires DerivedSystem<CS, Sys<CS>>
     auto registerSystem() {
-      return Registrar<RCTuple, CS, S..., System<CS>>{};
+      return Registrar<CS, S..., Sys<CS>>{};
     }
 
     auto finishRegistration() { return EngineSystems<S...>{}; }
   };
 
   template <DerivedComponent... DC>
-  static auto BeginRegistration(EngineComponents<DC...> /*unused*/) {
-    return Registrar<
-        typename EngineComponents<DC...>::EngineComponentsTuple,
-        typename EngineComponents<DC...>::EngineComponentsStorage>{};
+  static auto BeginRegistration(EngineComponents<DC...>& /*unused*/) {
+    return Registrar<typename EngineComponents<DC...>::EngineComponentsStorage>{};
   }
 };
 

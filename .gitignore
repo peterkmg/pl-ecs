@@ -2,6 +2,7 @@ build
 .cache
 .vscode/compile_commands.json
 .vs
+logs
 
 # Prerequisites
 *.d

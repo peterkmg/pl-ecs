@@ -17,6 +17,7 @@ set_target_properties(${game} PROPERTIES ENABLE_EXPORTS ON)
 target_compile_definitions(${game} PRIVATE _UNICODE)
 target_compile_features(${game} PRIVATE cxx_std_23)
 target_precompile_headers(${game} PRIVATE PCH.h)
+target_include_directories(${game} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(${game} PRIVATE ${engine} ${dependencies})
 
 if(WIN32)

@@ -5,5 +5,6 @@
   "clang-format.executable": "clang-format",
   "clangd.path": "clangd",
   "cSpell.words": ["NOLINTNEXTLINE"],
-  "cmake.copyCompileCommands": "${workspaceFolder}/.vscode/compile_commands.json"
+  "cmake.copyCompileCommands": "${workspaceFolder}/.vscode/compile_commands.json",
+  "explorer.fileNesting.enabled": false
 }

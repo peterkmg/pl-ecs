@@ -32,6 +32,7 @@ target_sources(${engine}
 # target_compile_options(${engine} PRIVATE -Wall -Wextra)
 target_compile_features(${engine} PRIVATE cxx_std_23)
 target_precompile_headers(${engine} PRIVATE PCH.h)
+target_include_directories(${engine} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(${engine} PUBLIC ${dependencies})
 
 # ---- Tests ----

@@ -1,8 +1,5 @@
 #pragma once
 
-#include <concepts>
-#include <tuple>
-
 #include "ComponentStorage.h"
 #include "ecs/Component.h"
 
@@ -15,7 +12,7 @@ class EngineComponents {
 
 class ComponentRegistry {
  public:
-  template <typename... C>
+  template <DerivedComponent... C>
   class Registrar {
    public:
     template <DerivedComponent DC>
@@ -30,9 +27,8 @@ class ComponentRegistry {
 };
 
 template <typename T>
-concept RegisteredComponents = requires { typename T::EngineComponentsStorage; } &&
-                               requires { typename T::EngineComponentsTuple; } && requires {
-                                 []<typename... C>(std::tuple<C...>) {
-                                   return std::same_as<T, EngineComponents<C...>>;
-                                 }(std::declval<typename T::EngineComponentsTuple>());
-                               };
+concept RegisteredComponents = requires { typename T::EngineComponentsTuple; } && requires {
+  []<typename... C>(std::tuple<C...>) {
+    return std::same_as<T, EngineComponents<C...>>;
+  }(std::declval<typename T::EngineComponentsTuple>());
+} && requires { typename T::EngineComponentsStorage; };
