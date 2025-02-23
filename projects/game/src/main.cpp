@@ -1,13 +1,11 @@
 // #include <Logger.h>
 #include <GameEngine.h>
-#include <ecs/ComponentRegistry.h>
-#include <ecs/SystemRegistry.h>
 #include <util/Logger.h>
 
 #include <memory>
 #include <tuple>
 
-#include "EntityManager.h"
+#include "ecs/EntityManager.h"
 #include "systems/MovementSystem.h"
 #include "systems/RenderingSystem.h"
 
@@ -30,9 +28,9 @@ i32_t main() {
                               .FinishRegistration();
 
   auto engineSystems = SystemRegistry::BeginRegistration(engineComponents)
-                           .registerSystem<MovementSystem3D>()
-                           .registerSystem<RenderingSystem>()  // <-- Has to be last (order matters)
-                           .finishRegistration();
+                           .RegisterSystem<MovementSystem3D>()
+                           .RegisterSystem<RenderingSystem>()  // <-- Has to be last (order matters)
+                           .FinishRegistration();
 
   GameEngine engine(engineComponents, engineSystems, 1000, 200);
   auto*      log = Log::Get();
@@ -41,7 +39,7 @@ i32_t main() {
 
   using CS = decltype(engineComponents)::EngineComponentsStorage;
 
-  auto entityManager = std::static_pointer_cast<EntityManager<CS>>(engine.GetEntityManager());
+  auto entityManager = engine.GetEntityManager();
   entityManager->CreateEntity(Position3D{.x = 1.0F, .y = 2.0F, .z = 3.0F},
                               Velocity3D{.x = 0.1F, .y = 0.2F, .z = 0.3F});
   engine.Run();

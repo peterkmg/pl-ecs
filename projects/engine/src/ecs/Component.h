@@ -5,11 +5,13 @@
 #include "util/GeneralConcepts.h"
 
 struct Component {
-  // virtual ~Component() = default;
+  Component()                            = default;
+  Component(const Component&)            = default;
+  Component(Component&&)                 = default;
+  Component& operator=(const Component&) = default;
+  Component& operator=(Component&&)      = default;
+  ~Component()                           = default;
 };
-
-template <typename... C>
-using ComponentTuple = std::tuple<C...>;
 
 template <typename C>
 concept DerivedComponent = std::derived_from<C, Component>;

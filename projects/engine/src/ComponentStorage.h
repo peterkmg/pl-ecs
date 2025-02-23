@@ -48,6 +48,12 @@ class ComponentStorage : public IComponentStorage {
   }
 
   template <DerivedComponent C>
+  [[nodiscard]] bool HasComponent(size_t a_entityId) const {
+    const auto& sparse = std::get<SparseVector<C>>(m_sparse).vec;
+    return a_entityId < sparse.size() && sparse[a_entityId] >= 0;
+  }
+
+  template <DerivedComponent C>
   void AttachComponent(const uint32_t a_entityId, C&& a_component) {
     // use dense array/sparse index to store components
     auto& dense   = std::get<std::vector<C>>(m_dense);
@@ -69,13 +75,6 @@ class ComponentStorage : public IComponentStorage {
     } else {  // already has component -> overwrite it
       dense[sparse[a_entityId]] = std::forward<C>(a_component);
     }
-  }
-
-  // Check if an entity has a component
-  template <DerivedComponent C>
-  [[nodiscard]] bool HasComponent(size_t a_entityId) const {
-    const auto& sparse = std::get<SparseVector<C>>(m_sparse).vec;
-    return a_entityId < sparse.size() && sparse[a_entityId] >= 0;
   }
 
   template <DerivedComponent C>
