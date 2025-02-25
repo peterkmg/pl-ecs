@@ -1,21 +1,19 @@
 #pragma once
 #include <tuple>
 
-#include "ComponentStorage.h"
-#include "ecs/Component.h"
-#include "ecs/System.h"
+#include "Component.h"
+#include "System.h"
+#include "managers/ComponentStorage.h"
+#include "managers/EntityManager.h"
+#include "managers/SystemManager.h"
+#include "util/GeneralConcepts.h"
 
 template <DerivedComponent... C>
 class EngineComponents {
  public:
-  using EngineComponentsTuple   = std::tuple<C...>;
-  using EngineComponentsStorage = ComponentStorage<C...>;
-};
-
-template <typename... S>
-class EngineSystems {
- public:
-  using EngineSystemsTuple = std::tuple<S...>;
+  using ComponentsTuple = std::tuple<C...>;
+  using Storage         = ComponentStorage<C...>;
+  using EntityManager   = EntityManager<Storage>;
 };
 
 class ComponentRegistry {
@@ -34,36 +32,40 @@ class ComponentRegistry {
   static auto BeginRegistration() { return Registrar<>(); }
 };
 
+template <typename T>
+concept RegisteredComponents = requires { typename T::ComponentsTuple; } && requires {
+  []<typename... C>(std::tuple<C...>) {
+    return std::same_as<T, EngineComponents<C...>>;
+  }(std::declval<typename T::ComponentsTuple>());
+} && requires { typename T::Storage; } && requires { typename T::EntityManager; };
+
+template <RegisteredComponents RC, DerivedSystem... S>
+class EngineSystems {
+ public:
+  using SystemsTuple  = std::tuple<S...>;
+  using SystemManager = SystemManager<typename RC::Storage, S...>;
+};
+
 class SystemRegistry {
  public:
-  template <CStorage CS, typename... S>
+  template <RegisteredComponents RC, DerivedSystem... S>
   class Registrar {
    public:
-    template <template <typename> class Sys>
-      requires DerivedSystem<CS, Sys<CS>>
+    template <DerivedSystem Sys>
+      requires RTupleIsSubsetOfLTuple<typename RC::ComponentsTuple, typename Sys::RequiredComponentsTuple>
     auto RegisterSystem() {
-      return Registrar<CS, S..., Sys<CS>>{};
+      return Registrar<RC, S..., Sys>{};
     }
 
-    auto FinishRegistration() { return EngineSystems<S...>{}; }
+    auto FinishRegistration() { return EngineSystems<RC, S...>{}; }
   };
 
-  template <DerivedComponent... DC>
-  static auto BeginRegistration(EngineComponents<DC...>& /*unused*/) {
-    return Registrar<typename EngineComponents<DC...>::EngineComponentsStorage>{};
+  template <RegisteredComponents RC>
+  static auto BeginRegistration(RC& /*unused*/) {
+    return Registrar<RC>{};
   }
 };
 
 template <typename T>
-concept RegisteredComponents = requires { typename T::EngineComponentsTuple; } && requires {
-  []<typename... C>(std::tuple<C...>) {
-    return std::same_as<T, EngineComponents<C...>>;
-  }(std::declval<typename T::EngineComponentsTuple>());
-} && requires { typename T::EngineComponentsStorage; };
-
-template <typename T>
-concept RegisteredSystems = requires { typename T::EngineSystemsTuple; } && requires {
-  []<typename... S>(std::tuple<S...>) {
-    return std::same_as<T, EngineSystems<S...>>;
-  }(std::declval<typename T::EngineSystemsTuple>());
-};
+concept RegisteredSystems = requires { typename T::SystemsTuple; } &&
+                            requires { typename T::SystemManager; } && IsInstantiationOf<T, EngineSystems>;

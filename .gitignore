@@ -1,8 +1,11 @@
 build
+out
 .cache
 .vscode/compile_commands.json
 .vs
 logs
+.vs
+CMakeSettings.json
 
 # Prerequisites
 *.d

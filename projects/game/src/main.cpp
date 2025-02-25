@@ -2,12 +2,8 @@
 #include <GameEngine.h>
 #include <util/Logger.h>
 
-#include <memory>
-#include <tuple>
-
-#include "ecs/EntityManager.h"
 #include "systems/MovementSystem.h"
-#include "systems/RenderingSystem.h"
+#include "systems/RenderSystem.h"
 
 // TODO(pk): Move to config
 constexpr i16_t INIT_WIDTH     = 1280;
@@ -21,27 +17,34 @@ constexpr const char* LOG_PATTERN = "[%H:%M:%S %z] [%^%l%$] [thread %t] %v";
 
 // constexpr LogLevel LOG_LEVEL = LogLevel::TRACE;
 
-i32_t main() {
-  auto engineComponents = ComponentRegistry::BeginRegistration()
-                              .RegisterComponent<Position3D>()
-                              .RegisterComponent<Velocity3D>()
-                              .FinishRegistration();
+auto RegisterComponents() {
+  return ComponentRegistry::BeginRegistration()
+      .RegisterComponent<Position3D>()
+      .RegisterComponent<Velocity3D>()
+      .FinishRegistration();
+}
 
-  auto engineSystems = SystemRegistry::BeginRegistration(engineComponents)
-                           .RegisterSystem<MovementSystem3D>()
-                           .RegisterSystem<RenderingSystem>()  // <-- Has to be last (order matters)
-                           .FinishRegistration();
+auto RegisterSystems(auto& a_components) {
+  return SystemRegistry::BeginRegistration(a_components)
+      .template RegisterSystem<MovementSystem3D>()
+      .template RegisterSystem<RenderSystem>()  // Last for rendering
+      .FinishRegistration();
+}
+
+i32_t main() {
+  auto engineComponents = RegisterComponents();
+
+  auto engineSystems = RegisterSystems(engineComponents);
 
   GameEngine engine(engineComponents, engineSystems, 1000, 200);
-  auto*      log = Log::Get();
+  // auto*      log = Log::Get();
 
-  log->Trace("Engine Initialized.");
+  // log->Trace("Engine Initialized.");
 
-  using CS = decltype(engineComponents)::EngineComponentsStorage;
+  auto& entityManager = engine.GetEntityManager();
+  entityManager.CreateEntity(Position3D{.x = 1.0F, .y = 2.0F, .z = 3.0F},
+                             Velocity3D{.x = 0.1F, .y = 0.2F, .z = 0.3F});
 
-  auto entityManager = engine.GetEntityManager();
-  entityManager->CreateEntity(Position3D{.x = 1.0F, .y = 2.0F, .z = 3.0F},
-                              Velocity3D{.x = 0.1F, .y = 0.2F, .z = 0.3F});
   engine.Run();
   return 0;
 }

@@ -4,14 +4,7 @@
 
 #include "util/GeneralConcepts.h"
 
-struct Component {
-  Component()                            = default;
-  Component(const Component&)            = default;
-  Component(Component&&)                 = default;
-  Component& operator=(const Component&) = default;
-  Component& operator=(Component&&)      = default;
-  ~Component()                           = default;
-};
+struct Component {};
 
 template <typename C>
 concept DerivedComponent = std::derived_from<C, Component>;

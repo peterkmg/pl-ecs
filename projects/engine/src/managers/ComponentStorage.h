@@ -6,21 +6,11 @@
 
 #include "ecs/Component.h"
 
-class IComponentStorage {
-  // Relevant talk: https://www.youtube.com/watch?v=b9hNKFj5R3Y w/slides:
-  // https://docs.google.com/presentation/d/1PbCH2IRg8lW08JlUz-xQEQjTo_Fr5n9QZOTEjGqZnuU/edit#slide=id.g28b85a8e32b_0_1213slides
-
- public:
-  IComponentStorage()                                    = default;
-  IComponentStorage(const IComponentStorage&)            = delete;
-  IComponentStorage(IComponentStorage&&)                 = delete;
-  IComponentStorage& operator=(const IComponentStorage&) = delete;
-  IComponentStorage& operator=(IComponentStorage&&)      = delete;
-  virtual ~IComponentStorage()                           = default;
-};
+// Relevant talk: https://www.youtube.com/watch?v=b9hNKFj5R3Y w/slides:
+// https://docs.google.com/presentation/d/1PbCH2IRg8lW08JlUz-xQEQjTo_Fr5n9QZOTEjGqZnuU/edit#slide=id.g28b85a8e32b_0_1213slides
 
 template <DerivedComponent... DC>
-class ComponentStorage : public IComponentStorage {
+class ComponentStorage {
   // vector wrapper to tag vectors with component types for tuple expansion
   template <typename T>
   struct SparseVector {
@@ -40,6 +30,12 @@ class ComponentStorage : public IComponentStorage {
   size_t m_sizeIncrement;
 
  public:
+  ComponentStorage(const ComponentStorage&)            = delete;
+  ComponentStorage(ComponentStorage&&)                 = delete;
+  ComponentStorage& operator=(const ComponentStorage&) = delete;
+  ComponentStorage& operator=(ComponentStorage&&)      = delete;
+  ~ComponentStorage()                                  = default;
+
   explicit ComponentStorage(const size_t a_capacity, const size_t a_sizeIncrement)
       : m_sizeIncrement(a_sizeIncrement), m_sparse(SparseVector<DC>(a_capacity, -1)...) {
     // reserve space in all vectors to avoid frequent resizing, keep in mind sparse arrays would grow faster
@@ -48,9 +44,29 @@ class ComponentStorage : public IComponentStorage {
   }
 
   template <DerivedComponent C>
+  [[nodiscard]] auto& GetComponentContainer(this auto&& self) {
+    return std::get<std::vector<C>>(self.m_dense);
+  }
+
+  template <DerivedComponent C>
+  [[nodiscard]] auto& GetSparseContainer(this auto&& self) {
+    return std::get<SparseVector<C>>(self.m_sparse).vec;
+  }
+
+  template <DerivedComponent C>
+  [[nodiscard]] auto& GetReverseContainer(this auto&& self) {
+    return std::get<SparseVector<C>>(self.m_reverse).vec;
+  }
+
+  template <DerivedComponent C>
   [[nodiscard]] bool HasComponent(size_t a_entityId) const {
     const auto& sparse = std::get<SparseVector<C>>(m_sparse).vec;
     return a_entityId < sparse.size() && sparse[a_entityId] >= 0;
+  }
+
+  template <DerivedComponent... C>
+  [[nodiscard]] bool HasComponents(size_t a_entityId) const {
+    return (HasComponent<C>(a_entityId) && ...);
   }
 
   template <DerivedComponent C>
@@ -65,8 +81,10 @@ class ComponentStorage : public IComponentStorage {
 
     if (sparse[a_entityId] == static_cast<size_t>(-1)) {  // no component yet
       // first check if either dense or reverse need resizing
-      if (dense.size() >= dense.capacity()) { dense.reserve(dense.capacity() + m_sizeIncrement); }
-      if (reverse.size() >= reverse.capacity()) { reverse.reserve(reverse.capacity() + m_sizeIncrement); }
+      auto denseFull = std::get<SparseVector<C>>(m_reverse).vec.size() >= dense.capacity();
+      if (denseFull) { dense.reserve(dense.capacity() + m_sizeIncrement); }
+      auto reverseFull = reverse.size() >= reverse.capacity();
+      if (reverseFull) { reverse.reserve(reverse.capacity() + m_sizeIncrement); }
 
       // dense.size() is the next index to use
       sparse[a_entityId] = dense.size();
@@ -95,19 +113,9 @@ class ComponentStorage : public IComponentStorage {
     sparse[a_entityId] = static_cast<size_t>(-1);  // mark as empty
   }
 
-  template <DerivedComponent... C>
-  [[nodiscard]] bool HasComponents(size_t a_entityId) const {
-    return (HasComponent<C>(a_entityId) && ...);
-  }
-
   template <DerivedComponent C>
-  [[nodiscard]] C& GetComponent(size_t a_entityId) {
-    return std::get<std::vector<C>>(m_dense)[std::get<SparseVector<C>>(m_sparse).vec[a_entityId]];
-  }
-
-  template <DerivedComponent C>
-  [[nodiscard]] const C& GetComponent(size_t a_entityId) const {
-    return std::get<std::vector<C>>(m_dense)[std::get<SparseVector<C>>(m_sparse).vec[a_entityId]];
+  auto& GetComponent(this auto&& self, size_t a_entityId) {
+    return std::get<std::vector<C>>(self.m_dense)[std::get<SparseVector<C>>(self.m_sparse).vec[a_entityId]];
   }
 
   using StoredComponentsTuple = std::tuple<DC...>;
