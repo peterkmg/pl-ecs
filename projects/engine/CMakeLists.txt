@@ -11,8 +11,9 @@ set(engine_BINARY_DIR ${CMAKE_CURRENT_BINARY_DIR})
 find_package(raylib CONFIG REQUIRED)
 find_package(fmt CONFIG REQUIRED)
 find_package(spdlog CONFIG REQUIRED)
+find_package(unordered_dense CONFIG REQUIRED)
 
-set(dependencies raylib fmt::fmt spdlog::spdlog)
+set(dependencies raylib fmt::fmt spdlog::spdlog unordered_dense::unordered_dense)
 
 file(GLOB_RECURSE headers "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h")
 file(GLOB_RECURSE sources "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")

@@ -1,7 +1,12 @@
 // #include <Logger.h>
 #include <GameEngine.h>
+#include <raylib.h>
 #include <util/Logger.h>
 
+#include <typeindex>
+#include <typeinfo>
+
+#include "systems/InputSystem.h"
 #include "systems/MovementSystem.h"
 #include "systems/RenderSystem.h"
 
@@ -24,27 +29,35 @@ auto RegisterComponents() {
       .FinishRegistration();
 }
 
-auto RegisterSystems(auto& a_components) {
-  return SystemRegistry::BeginRegistration(a_components)
-      .template RegisterSystem<MovementSystem3D>()
-      .template RegisterSystem<RenderSystem>()  // Last for rendering
+auto RegisterSystems() {
+  return SystemRegistry::BeginRegistration()
+      .RegisterSystem<InputSystem>()
+      .RegisterSystem<MovementSystem3D>()
+      .RegisterSystem<RenderSystem>()  // Last for rendering
       .FinishRegistration();
 }
 
 i32_t main() {
   auto engineComponents = RegisterComponents();
+  auto engineSystems    = RegisterSystems();
 
-  auto engineSystems = RegisterSystems(engineComponents);
-
-  GameEngine engine(engineComponents, engineSystems, 1000, 200);
+  GameEngine engine(engineComponents, engineSystems, 1000, 200);  // initial
   // auto*      log = Log::Get();
 
-  // log->Trace("Engine Initialized.");
-
+  // log.Trace("Engine Initialized.");
   auto& entityManager = engine.GetEntityManager();
   entityManager.CreateEntity(Position3D{.x = 1.0F, .y = 2.0F, .z = 3.0F},
                              Velocity3D{.x = 0.1F, .y = 0.2F, .z = 0.3F});
 
-  engine.Run();
+  InitWindow(INIT_WIDTH, INIT_HEIGHT, TITLE);
+  SetTargetFPS(INIT_FPS_LIMIT);
+
+  while (!WindowShouldClose()) {
+    engine.Update();
+    engine.Render();
+  }
+
+  CloseWindow();
+
   return 0;
 }

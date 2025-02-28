@@ -24,6 +24,9 @@ concept RTupleIsSubsetOfLTuple = []<std::size_t... I>(std::index_sequence<I...>)
   return (TypeInTuple<L, std::tuple_element_t<I, R>> && ...);
 }(std::make_index_sequence<std::tuple_size_v<R>>());
 
+// template <typename... C, typename... S>
+// concept RTypeListIsSubsetOfLTypeList = RTupleIsSubsetOfLTuple<std::tuple<C...>, std::tuple<S...>>;
+
 // might be useful - https://nolte.dev/jekyll/update/2019/06/06/fun-with-tuples.html
 
 // template <typename... C>
@@ -31,3 +34,15 @@ concept RTupleIsSubsetOfLTuple = []<std::size_t... I>(std::index_sequence<I...>)
 
 // template <typename T, typename C>
 // using append = tuple_cat_t<T, std::tuple<C>>;
+
+template <typename>
+struct tag_t {};
+
+template <typename...>
+struct tag_list_t {};
+
+template <typename T>
+inline constexpr auto tag = tag_t<T>{};
+
+template <typename... T>
+inline constexpr auto tag_list = tag_list_t<T...>{};

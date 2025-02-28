@@ -19,7 +19,7 @@ class Log {
   Log& operator=(Log&&)      = delete;
   ~Log()                     = default;
 
-  static Log* Get();
+  static Log& Get();
 
   void Error(std::string_view a_msg);
   void Warn(std::string_view a_msg);

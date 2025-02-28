@@ -8,9 +8,8 @@
 
 #include "ComponentStorage.h"
 
-template <CStorage S>
 class EntityManager {
-  S& m_storage;
+  ComponentStorage& m_storage;
 
   size_t m_maxId = 0;
   size_t m_resizeIncrement;
@@ -40,7 +39,7 @@ class EntityManager {
   EntityManager& operator=(const EntityManager&) = delete;
   EntityManager& operator=(EntityManager&&)      = delete;
   ~EntityManager()                               = default;
-  EntityManager(S& a_storage, size_t a_initialCapacity, size_t a_resizeIncrement)
+  EntityManager(ComponentStorage& a_storage, size_t a_initialCapacity, size_t a_resizeIncrement)
       : m_storage(a_storage),
         m_resizeIncrement(a_resizeIncrement),
         m_activeEntities(a_initialCapacity, false) {}
@@ -72,7 +71,7 @@ class EntityManager {
 
   template <typename... C>
   void AttachComponents(size_t a_entityId, C&&... a_components) {
-    (AttachComponent(a_entityId, std::forward<C>(a_components)), ...);
+    m_storage.AttachComponents(a_entityId, std::forward<C>(a_components)...);
   }
 
   template <typename C>
@@ -82,7 +81,7 @@ class EntityManager {
 
   template <typename... C>
   void DetachComponents(size_t a_entityId) {
-    (DetachComponent<C>(a_entityId), ...);
+    m_storage.template DetachComponents<C...>(a_entityId);
   }
 
   template <DerivedComponent... C>
@@ -96,6 +95,3 @@ class EntityManager {
   // TODO(pk): This has to remove entity's components as well
   void DestroyEntity(size_t a_entityId) { m_destroyQueue.push(a_entityId); }
 };
-
-template <typename T>
-concept EManager = IsInstantiationOf<T, EntityManager>;

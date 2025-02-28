@@ -1,15 +1,24 @@
 #pragma once
 
+#include "ecs/Component.h"
 #include "ecs/Registry.h"
-#include "managers/SceneManager.h"
-#include "util/Logger.h"
+#include "ecs/System.h"
+#include "managers/ActionManager.h"
+#include "managers/ComponentStorage.h"
+#include "managers/EntityManager.h"
+// #include "managers/SceneManager.h"
+#include "managers/SystemManager.h"
 
-template <RegisteredComponents RC, RegisteredSystems RS>
+constexpr u32_t kDefaultCapacity  = 100;
+constexpr u32_t kDefaultIncrement = 100;
+
 class GameEngine {
-  RC::Storage       m_storage;
-  RC::EntityManager m_entityManager;
-  RS::SystemManager m_systemManager;
-  SceneManager      m_sceneManager;
+  ComponentStorage m_storage;
+  EntityManager    m_entityManager;
+  SystemManager    m_systemManager;
+  // SceneManager     m_sceneManager;
+  ActionManager m_actionManager;
+  // EventManager     m_eventManager;
 
  public:
   GameEngine(const GameEngine&)            = delete;
@@ -18,29 +27,25 @@ class GameEngine {
   GameEngine& operator=(GameEngine&&)      = delete;
   ~GameEngine()                            = default;
 
-  GameEngine(RC& /*unused*/, RS& /*unused*/, size_t a_initialCapacity, size_t a_resizeIncrement)
-      : m_storage(a_initialCapacity, a_resizeIncrement),
+  template <DerivedComponent... C, DerivedSystem... S>
+  explicit GameEngine(EngineComponents<C...>& /*unused*/, EngineSystems<S...>& esys,
+                      u32_t a_initialCapacity = kDefaultCapacity, u32_t a_resizeIncrement = kDefaultIncrement)
+      : m_storage(tag_list<C...>, a_initialCapacity, a_resizeIncrement),
         m_entityManager(m_storage, a_initialCapacity, a_resizeIncrement),
-        m_systemManager(m_storage, m_entityManager) {}
+        m_systemManager(tag_list<S...>, *this),
+        m_actionManager(*this) {}
 
-  void Run() {
-    InitWindow(800, 600, "Hello, World!");
-    Log::Get()->Trace("Window initialized.");
-    SetTargetFPS(60);
-    Log::Get()->Trace("FPS set.");
-
-    while (!WindowShouldClose()) {
-      m_entityManager.ManageEntityFlow();
-      Log::Get()->Trace("Managed entity flow.");
-      m_systemManager.ExecuteSystems();
-      Log::Get()->Trace("Executed systems.");
-    }
-
-    CloseWindow();
+  void Update() {
+    m_entityManager.ManageEntityFlow();
+    m_systemManager.ExecuteUpdateSystems();
   }
+
+  void Render() { m_systemManager.ExecuteRenderSystems(); }
 
   [[nodiscard]] auto& GetEntityManager() { return m_entityManager; }
   [[nodiscard]] auto& GetComponentStorage() { return m_storage; }
   [[nodiscard]] auto& GetSystemManager() { return m_systemManager; }
-  [[nodiscard]] auto& GetSceneManager() { return m_sceneManager; }
+  // [[nodiscard]] auto& GetSceneManager() { return m_sceneManager; }
+  [[nodiscard]] auto& GetActionManager() { return m_actionManager; }
+  // [[nodiscard]] auto& GetEventManager() { return m_eventManager; }
 };

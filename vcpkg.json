@@ -1,5 +1,5 @@
 {
   "name": "promise-land",
   "version-string": "1.0.0",
-  "dependencies": ["raylib", "fmt", "spdlog", "bext-ut"]
+  "dependencies": ["raylib", "fmt", "spdlog", "bext-ut", "unordered-dense"]
 }

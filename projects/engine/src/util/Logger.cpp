@@ -19,13 +19,10 @@ struct LogConfig {
 class Log::Logger : public spdlog::logger {
  public:
   explicit Logger(const LogConfig& a_cfg)
-      : spdlog::logger(
-            a_cfg.logName,
-            spdlog::sinks_init_list{
-                std::make_unique<spdlog::sinks::stdout_color_sink_mt>(),
-                std::make_unique<spdlog::sinks::basic_file_sink_mt>(a_cfg.logFile, true)
-            }
-        ) {
+      : spdlog::logger(a_cfg.logName,
+                       spdlog::sinks_init_list{
+                           std::make_unique<spdlog::sinks::stdout_color_sink_mt>(),
+                           std::make_unique<spdlog::sinks::basic_file_sink_mt>(a_cfg.logFile, true)}) {
     auto formatter =
         std::make_unique<spdlog::pattern_formatter>(a_cfg.logPattern, spdlog::pattern_time_type::local);
 
@@ -44,9 +41,9 @@ class Log::Logger : public spdlog::logger {
 // TODO(pk): GameEngine is no longer a singleton, find other way to pass config at construction
 Log::Log() : m_logger(std::make_unique<Logger>(LogConfig{})) {};
 
-Log* Log::Get() {
+Log& Log::Get() {
   static Log instance;
-  return &instance;
+  return instance;
 }
 
 void Log::Error(std::string_view a_msg) { m_logger->error(a_msg); }
