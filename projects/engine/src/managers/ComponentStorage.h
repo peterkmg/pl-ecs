@@ -1,21 +1,29 @@
 #pragma once
 
-#include <typeinfo>
-#include <unordered_map>
+#include <ankerl/unordered_dense.h>
+
+#include <typeindex>
 #include <vector>
 
 #include "ecs/Component.h"
 #include "ecs/ComponentPool.h"
+#include "util/Logger.h"
 
 class ComponentStorage {
-  using ComponentPools = std::vector<ComponentPool>;
+  // TODO(pk): Hopefully custom hash works, needs testing, otherwise fallback to map<size_t, ComponentPool>
+  struct typeid_hash {
+    size_t operator()(std::type_index const& a_ti) const noexcept { return a_ti.hash_code(); }
+  };
 
-  std::vector<ComponentPool>         m_pools;                 // type-erased storage for component pools
-  std::unordered_map<size_t, size_t> m_componentTypeToIndex;  // typeid hash -> pool index
+  using StorageMap = ankerl::unordered_dense::map<std::type_index, ComponentPool, typeid_hash>;
 
-  template <typename C>
-  [[nodiscard]] size_t GetComponentIndex() const {
-    return m_componentTypeToIndex.find(typeid(C).hash_code())->second;
+  StorageMap m_storageMap;
+
+  // used for error handling, should never be called ideally
+  template <DerivedComponent C>
+  C& MakeDummyComponent() {
+    static C dummy;
+    return dummy;
   }
 
  public:
@@ -27,16 +35,17 @@ class ComponentStorage {
 
   template <DerivedComponent... C>
   ComponentStorage(tag_list_t<C...> /*unused*/, size_t a_initialCapacity, size_t a_resizeIncrement) {
-    m_pools.reserve(sizeof...(C));
-    m_componentTypeToIndex.reserve(sizeof...(C));
-    (m_pools.emplace_back(ComponentPool(tag<C>, a_initialCapacity, a_resizeIncrement)), ...);
-    size_t idx = 0;
-    ((m_componentTypeToIndex[typeid(C).hash_code()] = idx++), ...);
+    (m_storageMap.try_emplace(typeid(C), ComponentPool(tag<C>, a_initialCapacity, a_resizeIncrement)), ...);
   }
 
   template <DerivedComponent C>
   [[nodiscard]] bool HasComponent(size_t a_entityId) const {
-    return m_pools[GetComponentIndex<C>()].HasComponent(a_entityId);
+    if (auto iter = m_storageMap.find(typeid(C)); iter != m_storageMap.end()) {
+      return iter->second.HasComponent(a_entityId);
+    }
+
+    Log::Get().Error("Attempted to check for non-existent component type.");
+    return false;
   }
 
   template <DerivedComponent... C>
@@ -46,12 +55,22 @@ class ComponentStorage {
 
   template <DerivedComponent C>
   auto& GetComponent(this auto&& self, size_t a_entityId) {
-    return self.m_pools[self.template GetComponentIndex<C>()].template GetComponent<C>(a_entityId);
+    if (auto iter = self.m_storageMap.find(typeid(C)); iter != self.m_storageMap.end()) {
+      return iter->second.template GetComponent<C>(a_entityId);
+    }
+
+    Log::Get().Error("Attempted to retrieve non-existent component type, returning dummy.");
+    return self.template MakeDummyComponent<C>();
   }
 
   template <DerivedComponent C>
   void AttachComponent(size_t a_entityId, C&& a_component) {
-    m_pools[GetComponentIndex<C>()].AttachComponent(a_entityId, std::forward<C>(a_component));
+    if (auto iter = m_storageMap.find(typeid(C)); iter != m_storageMap.end()) {
+      iter->second.template AttachComponent<C>(a_entityId, std::forward<C>(a_component));
+      return;
+    }
+
+    Log::Get().Error("Attempted to attach non-existent component type.");
   }
 
   template <DerivedComponent... C>
@@ -61,7 +80,12 @@ class ComponentStorage {
 
   template <DerivedComponent C>
   void DetachComponent(size_t a_entityId) {
-    m_pools[GetComponentIndex<C>()].template DetachComponent<C>(a_entityId);
+    if (auto iter = m_storageMap.find(typeid(C)); iter != m_storageMap.end()) {
+      iter->second.template DetachComponent<C>(a_entityId);
+      return;
+    }
+
+    Log::Get().Error("Attempted to detach non-existent component type.");
   }
 
   template <DerivedComponent... C>
