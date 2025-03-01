@@ -16,9 +16,8 @@ class InputSystem : public System {
   static void OnUpdate(Scene& a_scene) {
     auto& actions = a_scene.Actions();
 
-    auto bindings = a_scene.Bindings();
     // Iterate over key mappings
-    for (const auto& [key, action] : bindings) {
+    for (const auto& [key, action] : a_scene.Bindings()) {
       if (IsKeyPressed(key)) {
         actions.TriggerAction(action, ActionState::BEGIN);
         Log::Get().Trace(fmt::format("Key {} pressed.", key));

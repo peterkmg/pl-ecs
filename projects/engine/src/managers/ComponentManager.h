@@ -64,6 +64,16 @@ class ComponentManager {
   }
 
   template <DerivedComponent C>
+  void AttachComponent(size_t a_entityId, const C& a_component) {
+    if (auto iter = m_storageMap.find(typeid(C)); iter != m_storageMap.end()) {
+      iter->second.template AttachComponent<C>(a_entityId, a_component);
+      return;
+    }
+
+    Log::Get().Error("Attempted to attach non-existent component type.");
+  }
+
+  template <DerivedComponent C>
   void AttachComponent(size_t a_entityId, C&& a_component) {
     if (auto iter = m_storageMap.find(typeid(C)); iter != m_storageMap.end()) {
       iter->second.template AttachComponent<C>(a_entityId, std::forward<C>(a_component));
@@ -71,6 +81,11 @@ class ComponentManager {
     }
 
     Log::Get().Error("Attempted to attach non-existent component type.");
+  }
+
+  template <DerivedComponent... C>
+  void AttachComponents(size_t a_entityId, const C&... a_components) {
+    (AttachComponent(a_entityId, a_components), ...);
   }
 
   template <DerivedComponent... C>

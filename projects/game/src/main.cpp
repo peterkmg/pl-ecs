@@ -1,6 +1,5 @@
 // #include <Logger.h>
 #include <GameEngine.h>
-#include <raylib.h>
 #include <util/Logger.h>
 
 #include "scenes/GameScene.h"
@@ -22,11 +21,11 @@ constexpr const char* LOG_PATTERN = "[%H:%M:%S %z] [%^%l%$] [thread %t] %v";
 
 auto RegisterComponents() {
   return ComponentRegistry::BeginRegistration()
-      .RegisterComponent<Position3D>()
-      .RegisterComponent<Velocity3D>()
-      .RegisterComponent<ColorComponent>()
-      .RegisterComponent<CameraComponent>()
-      .RegisterComponent<MeshComponent>()
+      .RegisterComponent<CPosition3D>()
+      .RegisterComponent<CVelocity3D>()
+      .RegisterComponent<CColor>()
+      .RegisterComponent<CCamera3D>()
+      .RegisterComponent<CMesh>()
       .FinishRegistration();
 }
 
@@ -50,6 +49,9 @@ i32_t main() {
 
   InitWindow(INIT_WIDTH, INIT_HEIGHT, TITLE);
   SetTargetFPS(INIT_FPS_LIMIT);
+
+  // switch to first scene
+  engine.SwitchScene<GameScene>();
 
   while (!WindowShouldClose()) {
     engine.Update();

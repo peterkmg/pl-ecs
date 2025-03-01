@@ -6,6 +6,8 @@
 #include <raylib.h>
 #include <util/Logger.h>
 
+#include "Components.h"
+
 class DrawSystem3D : public System {
  public:
   void RegisterInterests(SystemManager& a_systemManager) override {
@@ -13,15 +15,24 @@ class DrawSystem3D : public System {
   }
 
   static void OnUpdate(Scene& a_scene) {
-    DrawText("Hello, World!", 100, 10, 20, DARKGRAY);
-    // std::ranges::for_each(a_scene.Entities().GetActiveEntities(), [&](size_t entity) {
-    //   if (!a_scene.Components().HasComponents<Position3D, MeshComponent>(entity)) { return; }
+    // DrawText("Hello, World!", 100, 10, 20, DARKGRAY);
+    if (!a_scene.Entities().HasActiveLabeledEntity("camera")) { return; }
+    auto  cameraId = a_scene.Entities().GetEntityByLabel("camera");
+    auto& camera   = a_scene.Components().GetComponent<CCamera3D>(cameraId);
 
-    //   auto& pos  = a_scene.Components().GetComponent<Position3D>(entity);
-    //   auto& mesh = a_scene.Components().GetComponent<MeshComponent>(entity);
+    BeginMode3D(camera);
+    for (auto entity : a_scene.Entities().GetActiveEntities()) {
+      if (!a_scene.Components().HasComponents<CPosition3D, CMesh, CColor>(entity)) { continue; }
 
-    //   DrawMesh(mesh, LoadMaterialDefault(), MatrixTranslate(pos.x, pos.y, pos.z));
-    // });
+      auto& pos   = a_scene.Components().GetComponent<CPosition3D>(entity);
+      auto& mesh  = a_scene.Components().GetComponent<CMesh>(entity);
+      auto& color = a_scene.Components().GetComponent<CColor>(entity);
+
+      DrawMesh(mesh, LoadMaterialDefault(), MatrixTranslate(pos.x, pos.y, pos.z));
+    }
+
+    EndMode3D();
+
     // Log::Get().Trace("RenderSystem::OnUpdate");
   }
 };

@@ -33,8 +33,6 @@ class GameEngine {
   template <DerivedScene S, DerivedComponent... Cs, DerivedSystem... Ss>
   void AddScene(RegisteredComponents<Cs...> a_components, RegisteredSystems<Ss...> a_systems) {
     m_scenes[typeid(S)] = std::make_shared<S>(a_components, a_systems, 100, 100);
-    // if current scene is not set, set it to the first scene added
-    if (!m_currentScene) { SwitchScene<S>(); }
   }
 
   template <DerivedScene S>

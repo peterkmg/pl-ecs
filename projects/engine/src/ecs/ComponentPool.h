@@ -87,6 +87,33 @@ class ComponentPool {
    * @param a_component the component to attach
    */
   template <DerivedComponent C>
+  void AttachComponent(size_t a_entityId, const C& a_component) {
+    // check if sparse array needs resizing
+    if (a_entityId >= m_sparse.size()) { m_sparse.resize(a_entityId + m_sparseIncrement, std::nullopt); }
+
+    if (!m_sparse[a_entityId].has_value()) {  // if we don't have a component yet
+      // check if dense array needs resizing
+
+      if (m_dense.size() + m_componentSize > m_dense.capacity()) {
+        m_dense.reserve(m_dense.capacity() + m_denseIncrement);
+      }
+
+      m_dense.resize(m_dense.size() + m_componentSize);
+      // place the component in the dense array (placement new approach)
+      // NOLINTNEXTLINE (cppcoreguidelines-pro-bounds-pointer-arithmetic)
+      new (m_dense.data() + m_dense.size() - m_componentSize) C(a_component);
+
+      m_sparse[a_entityId] = m_nextIndex++;  // save the index in the sparse array
+      m_reverse.push_back(a_entityId);       // Add reverse mapping
+    } else {                                 // if we already have a component
+      // cast into a correct type and overwrite the existing component
+      // NOLINTNEXTLINE (cppcoreguidelines-pro-bounds-pointer-arithmetic)
+      C& existing = *reinterpret_cast<C*>(m_dense.data() + (*m_sparse[a_entityId] * m_componentSize));
+      existing    = C(a_component);
+    }
+  }
+
+  template <DerivedComponent C>
   void AttachComponent(size_t a_entityId, C&& a_component) {
     // check if sparse array needs resizing
     if (a_entityId >= m_sparse.size()) { m_sparse.resize(a_entityId + m_sparseIncrement, std::nullopt); }
