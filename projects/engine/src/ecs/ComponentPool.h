@@ -55,9 +55,9 @@ class ComponentPool {
 
   ~ComponentPool() {
     // cleanup all stored components
-    for (size_t i = 0; i < m_nextIndex; ++i) {
+    for (size_t i = 0; i < m_dense.size(); i += m_componentSize) {
       // NOLINTNEXTLINE (cppcoreguidelines-pro-bounds-pointer-arithmetic)
-      m_destroy(m_dense.data() + (i * m_componentSize));
+      m_destroy(m_dense.data() + i);
     }
   }
 
@@ -88,23 +88,26 @@ class ComponentPool {
    */
   template <DerivedComponent C>
   void AttachComponent(size_t a_entityId, C&& a_component) {
+    static_assert(sizeof(C) == m_componentSize, "Component size mismatch");
+
     // check if sparse array needs resizing
     if (a_entityId >= m_sparse.size()) { m_sparse.resize(a_entityId + m_sparseIncrement, std::nullopt); }
 
     if (!m_sparse[a_entityId].has_value()) {  // if we don't have a component yet
       // check if dense array needs resizing
-      if (m_nextIndex * m_componentSize >= m_dense.capacity()) {
-        m_dense.resize(m_dense.capacity() + m_denseIncrement);
+
+      if (m_dense.size() + m_componentSize > m_dense.capacity()) {
+        m_dense.reserve(m_dense.capacity() + m_denseIncrement);
       }
 
-      m_sparse[a_entityId] = m_nextIndex;  // save the index in the sparse array
-      m_reverse.push_back(a_entityId);     // Add reverse mapping
-
+      m_dense.resize(m_dense.size() + m_componentSize);
       // place the component in the dense array (placement new approach)
       // NOLINTNEXTLINE (cppcoreguidelines-pro-bounds-pointer-arithmetic)
-      new (m_dense.data() + (m_nextIndex * m_componentSize)) C(std::forward<C>(a_component));
-      m_nextIndex++;  // increment the next index
-    } else {          // if we already have a component
+      new (m_dense.data() + m_dense.size() - m_componentSize) C(std::forward<C>(a_component));
+
+      m_sparse[a_entityId] = m_nextIndex++;  // save the index in the sparse array
+      m_reverse.push_back(a_entityId);       // Add reverse mapping
+    } else {                                 // if we already have a component
       // cast into a correct type and overwrite the existing component
       // NOLINTNEXTLINE (cppcoreguidelines-pro-bounds-pointer-arithmetic)
       C& existing = *reinterpret_cast<C*>(m_dense.data() + (*m_sparse[a_entityId] * m_componentSize));
@@ -124,12 +127,15 @@ class ComponentPool {
    */
   template <DerivedComponent C>
   void DetachComponent(size_t a_entityId) {
+    static_assert(sizeof(C) == m_componentSize, "Component size mismatch");
+
     if (!HasComponent(a_entityId)) { return; }
 
-    size_t idx = m_sparse[a_entityId].value();
+    size_t idx     = m_sparse[a_entityId].value();
+    size_t idxLast = m_nextIndex - 1;
 
     // check if we are removing the last component
-    if (idx != m_nextIndex - 1) {
+    if (idx != idxLast) {
       // if not call the destructor on the component we are removing
       // NOLINTNEXTLINE (cppcoreguidelines-pro-bounds-pointer-arithmetic)
       m_destroy(m_dense.data() + (idx * m_componentSize));
@@ -137,21 +143,22 @@ class ComponentPool {
       // Move the last component (type C) into idx's slot
       // NOLINTBEGIN (cppcoreguidelines-pro-bounds-pointer-arithmetic)
       new (m_dense.data() + (idx * m_componentSize))
-          C(std::move(*reinterpret_cast<C*>(m_dense.data() + ((m_nextIndex - 1) * m_componentSize))));
+          C(std::move(*reinterpret_cast<C*>(m_dense.data() + (idxLast * m_componentSize))));
 
       // Destroy the moved-from last component
-      m_destroy(m_dense.data() + ((m_nextIndex - 1) * m_componentSize));
+      m_destroy(m_dense.data() + (idxLast * m_componentSize));
       // NOLINTEND (cppcoreguidelines-pro-bounds-pointer-arithmetic)
 
       // Update sparse index using reverse mapping
-      size_t lastEntityId    = m_reverse[m_nextIndex - 1];
-      m_sparse[lastEntityId] = idx;
-      m_reverse[idx]         = lastEntityId;
+      size_t idLast    = m_reverse[idxLast];
+      m_sparse[idLast] = idx;
+      m_reverse[idx]   = idLast;
     } else {
       // NOLINTNEXTLINE (cppcoreguidelines-pro-bounds-pointer-arithmetic)
       m_destroy(m_dense.data() + (idx * m_componentSize));
     }
 
+    m_dense.resize(m_dense.size() - m_componentSize);
     m_nextIndex--;
     m_sparse[a_entityId] = std::nullopt;
   }
