@@ -63,5 +63,6 @@ using f128_t = long double;
 #endif                     // _WIN32
 
 #include <raylib.h>
+#include <raymath.h>
 
 #include "src/Components.h"

@@ -3,7 +3,7 @@
 #include <fmt/core.h>
 #include <util/Logger.h>
 
-#include "GameEngine.h"
+#include "Scene.h"
 #include "ecs/System.h"
 #include "managers/SystemManager.h"
 
@@ -13,24 +13,17 @@ class InputSystem : public System {
     a_systemManager.RegisterForUpdate(OnUpdate);
   }
 
-  static void OnUpdate(GameEngine& a_engine) {
-    auto& actionManager = a_engine.GetActionManager();
+  static void OnUpdate(Scene& a_scene) {
+    auto& actions = a_scene.Actions();
 
-    // NOLINTNEXTLINE (cppcoreguidelines-avoid-c-arrays)
-    constexpr static const std::pair<const i32_t, const std::string_view> keyMappings[] = {
-        {KEY_W,  "PLAYER_MOVE_FORWARD"},
-        {KEY_S, "PLAYER_MOVE_BACKWARD"},
-        {KEY_A,     "PLAYER_MOVE_LEFT"},
-        {KEY_D,    "PLAYER_MOVE_RIGHT"}
-    };
-
+    auto bindings = a_scene.Bindings();
     // Iterate over key mappings
-    for (const auto& [key, action] : keyMappings) {
+    for (const auto& [key, action] : bindings) {
       if (IsKeyPressed(key)) {
-        actionManager.TriggerAction(action, ActionState::BEGIN);
+        actions.TriggerAction(action, ActionState::BEGIN);
         Log::Get().Trace(fmt::format("Key {} pressed.", key));
       } else if (IsKeyReleased(key)) {
-        actionManager.TriggerAction(action, ActionState::END);
+        actions.TriggerAction(action, ActionState::END);
         Log::Get().Trace(fmt::format("Key {} released.", key));
       }
     }

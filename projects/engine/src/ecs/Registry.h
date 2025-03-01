@@ -3,37 +3,29 @@
 
 #include "Component.h"
 #include "System.h"
-#include "util/GeneralConcepts.h"
 
 template <DerivedComponent... C>
-struct EngineComponents {
+struct RegisteredComponents {
   using ComponentsTuple = std::tuple<C...>;
 };
 
 class ComponentRegistry {
  public:
-  template <DerivedComponent... C>
+  template <DerivedComponent... Cs>
   struct Registrar {
-    template <DerivedComponent DC>
+    template <DerivedComponent C>
     auto RegisterComponent() {
-      return Registrar<C..., DC>{};
+      return Registrar<Cs..., C>{};
     }
 
-    auto FinishRegistration() { return EngineComponents<C...>{}; };
+    auto FinishRegistration() { return RegisteredComponents<Cs...>{}; };
   };
 
   static auto BeginRegistration() { return Registrar<>(); }
 };
 
-template <typename T>
-concept RegisteredComponents = requires { typename T::ComponentsTuple; } && requires {
-  []<typename... C>(std::tuple<C...>) {
-    return std::same_as<T, EngineComponents<C...>>;
-  }(std::declval<typename T::ComponentsTuple>());
-};
-
 template <DerivedSystem... S>
-struct EngineSystems {};
+struct RegisteredSystems {};
 
 class SystemRegistry {
  public:
@@ -44,11 +36,8 @@ class SystemRegistry {
       return Registrar<Ss..., S>{};
     }
 
-    auto FinishRegistration() { return EngineSystems<Ss...>{}; }
+    auto FinishRegistration() { return RegisteredSystems<Ss...>{}; }
   };
 
   static auto BeginRegistration() { return Registrar<>{}; }
 };
-
-template <typename T>
-concept RegisteredSystems = IsInstantiationOf<T, EngineSystems>;

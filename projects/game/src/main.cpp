@@ -3,12 +3,10 @@
 #include <raylib.h>
 #include <util/Logger.h>
 
-#include <typeindex>
-#include <typeinfo>
-
+#include "scenes/GameScene.h"
+#include "systems/DrawSystem.h"
 #include "systems/InputSystem.h"
 #include "systems/MovementSystem.h"
-#include "systems/RenderSystem.h"
 
 // TODO(pk): Move to config
 constexpr i16_t INIT_WIDTH     = 1280;
@@ -26,6 +24,9 @@ auto RegisterComponents() {
   return ComponentRegistry::BeginRegistration()
       .RegisterComponent<Position3D>()
       .RegisterComponent<Velocity3D>()
+      .RegisterComponent<ColorComponent>()
+      .RegisterComponent<CameraComponent>()
+      .RegisterComponent<MeshComponent>()
       .FinishRegistration();
 }
 
@@ -33,21 +34,19 @@ auto RegisterSystems() {
   return SystemRegistry::BeginRegistration()
       .RegisterSystem<InputSystem>()
       .RegisterSystem<MovementSystem3D>()
-      .RegisterSystem<RenderSystem>()  // Last for rendering
+      .RegisterSystem<DrawSystem3D>()  // Last for rendering
       .FinishRegistration();
 }
 
+struct A {};
+struct B : A {};
+
 i32_t main() {
-  auto engineComponents = RegisterComponents();
-  auto engineSystems    = RegisterSystems();
+  // Configure logger first...
 
-  GameEngine engine(engineComponents, engineSystems, 1000, 200);  // initial
-  // auto*      log = Log::Get();
+  auto& engine = GameEngine::Get();
 
-  // log.Trace("Engine Initialized.");
-  auto& entityManager = engine.GetEntityManager();
-  entityManager.CreateEntity(Position3D{.x = 1.0F, .y = 2.0F, .z = 3.0F},
-                             Velocity3D{.x = 0.1F, .y = 0.2F, .z = 0.3F});
+  engine.AddScene<GameScene>(RegisterComponents(), RegisterSystems());
 
   InitWindow(INIT_WIDTH, INIT_HEIGHT, TITLE);
   SetTargetFPS(INIT_FPS_LIMIT);

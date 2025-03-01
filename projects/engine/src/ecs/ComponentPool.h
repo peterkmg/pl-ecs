@@ -88,8 +88,6 @@ class ComponentPool {
    */
   template <DerivedComponent C>
   void AttachComponent(size_t a_entityId, C&& a_component) {
-    static_assert(sizeof(C) == m_componentSize, "Component size mismatch");
-
     // check if sparse array needs resizing
     if (a_entityId >= m_sparse.size()) { m_sparse.resize(a_entityId + m_sparseIncrement, std::nullopt); }
 
@@ -127,8 +125,6 @@ class ComponentPool {
    */
   template <DerivedComponent C>
   void DetachComponent(size_t a_entityId) {
-    static_assert(sizeof(C) == m_componentSize, "Component size mismatch");
-
     if (!HasComponent(a_entityId)) { return; }
 
     size_t idx     = m_sparse[a_entityId].value();

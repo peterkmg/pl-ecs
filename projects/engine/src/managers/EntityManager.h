@@ -1,15 +1,18 @@
 #pragma once
 
+#include <ankerl/unordered_dense.h>
+
 #include <algorithm>
 #include <queue>
 #include <ranges>
+#include <string_view>
 #include <utility>
 #include <vector>
 
-#include "ComponentStorage.h"
+#include "ComponentManager.h"
 
 class EntityManager {
-  ComponentStorage& m_storage;
+  ComponentManager& m_components;
 
   size_t m_maxId = 0;
   size_t m_resizeIncrement;
@@ -18,6 +21,9 @@ class EntityManager {
   std::vector<bool>  m_activeEntities;
   std::queue<size_t> m_createQueue;
   std::queue<size_t> m_destroyQueue;
+
+  ankerl::unordered_dense::map<std::string_view, size_t> m_labelToIdMap;
+  ankerl::unordered_dense::map<size_t, std::string_view> m_idToLabelMap;
 
   size_t GetFirstInactiveId() {
     auto   iter = std::ranges::find(m_activeEntities, false);
@@ -39,8 +45,8 @@ class EntityManager {
   EntityManager& operator=(const EntityManager&) = delete;
   EntityManager& operator=(EntityManager&&)      = delete;
   ~EntityManager()                               = default;
-  EntityManager(ComponentStorage& a_storage, size_t a_initialCapacity, size_t a_resizeIncrement)
-      : m_storage(a_storage),
+  EntityManager(ComponentManager& a_storage, size_t a_initialCapacity, size_t a_resizeIncrement)
+      : m_components(a_storage),
         m_resizeIncrement(a_resizeIncrement),
         m_activeEntities(a_initialCapacity, false) {}
 
@@ -64,34 +70,42 @@ class EntityManager {
     }
   }
 
-  template <typename C>
-  void AttachComponent(size_t a_entityId, C&& a_component) {
-    m_storage.AttachComponent(a_entityId, std::forward<C>(a_component));
-  }
-
-  template <typename... C>
-  void AttachComponents(size_t a_entityId, C&&... a_components) {
-    m_storage.AttachComponents(a_entityId, std::forward<C>(a_components)...);
-  }
-
-  template <typename C>
-  void DetachComponent(size_t a_entityId) {
-    m_storage.template DetachComponent<C>(a_entityId);
-  }
-
-  template <typename... C>
-  void DetachComponents(size_t a_entityId) {
-    m_storage.template DetachComponents<C...>(a_entityId);
-  }
-
   template <DerivedComponent... C>
   size_t CreateEntity(C&&... a_components) {
     size_t entityId = GetFirstInactiveId();
     m_createQueue.push(entityId);
-    if constexpr (sizeof...(C) > 0) { AttachComponents(entityId, std::forward<C>(a_components)...); }
+    if constexpr (sizeof...(C) > 0) {
+      m_components.AttachComponents(entityId, std::forward<C>(a_components)...);
+    }
     return entityId;
   }
 
+  template <DerivedComponent... C>
+  size_t CreateLabeledEntity(std::string_view a_label, C&&... a_components) {
+    size_t entityId          = CreateEntity(std::forward<C>(a_components)...);
+    m_labelToIdMap[a_label]  = entityId;
+    m_idToLabelMap[entityId] = a_label;
+    return entityId;
+  }
+
+  [[nodiscard]] size_t GetEntityByLabel(std::string_view a_label) const { return m_labelToIdMap.at(a_label); }
+
+  [[nodiscard]] bool HasLabeledEntity(std::string_view a_label) const {
+    return m_labelToIdMap.contains(a_label);
+  }
+
+  [[nodiscard]] bool HasActiveLabeledEntity(std::string_view a_label) const {
+    auto iter = m_labelToIdMap.find(a_label);
+    return iter != m_labelToIdMap.end() && m_activeEntities[iter->second];
+  }
+
   // TODO(pk): This has to remove entity's components as well
-  void DestroyEntity(size_t a_entityId) { m_destroyQueue.push(a_entityId); }
+  void DestroyEntity(size_t a_entityId) {
+    if (m_idToLabelMap.contains(a_entityId)) {
+      m_labelToIdMap.erase(m_idToLabelMap[a_entityId]);
+      m_idToLabelMap.erase(a_entityId);
+    }
+
+    m_destroyQueue.push(a_entityId);
+  }
 };

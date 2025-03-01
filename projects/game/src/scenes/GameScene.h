@@ -1,39 +1,59 @@
-// #pragma once
-// #include <managers/SceneManager.h>
-// class GameScene : public Scene {
+#pragma once
+#include <Scene.h>
+#include <raylib.h>
 
-// public:
-//   explicit GameScene(GameEngine& a_engine) : m_engine(a_engine) {
-//       MeshComponent groundMesh;
-//       groundMesh.mesh = GenMeshPlane(10.0f, 10.0f, 1, 1);
-//       groundMesh.color = GRAY;
-//       entityManager.CreateEntity(Position3D{0.0f, -1.0f, 0.0f}, groundMesh, SceneTag{"Game"});
+#include "util/Logger.h"
 
-//       MeshComponent cubeMesh1;
-//       cubeMesh1.mesh = GenMeshCube(1.0f, 1.0f, 1.0f);
-//       cubeMesh1.color = BLUE;
-//       entityManager.CreateEntity(Position3D{1.0f, 0.0f, 1.0f}, cubeMesh1, SceneTag{"Game"});
+class GameScene : public Scene {
+ public:
+  using Scene::Scene;  // use parents constructor
 
-//       MeshComponent cubeMesh2;
-//       cubeMesh2.mesh = GenMeshCube(1.0f, 1.0f, 1.0f);
-//       cubeMesh2.color = GREEN;
-//       entityManager.CreateEntity(Position3D{-1.0f, 0.0f, -1.0f}, cubeMesh2, SceneTag{"Game"});
+  [[nodiscard]] std::span<Binding> Bindings() const override {
+    // NOLINTNEXTLINE (cppcoreguidelines-avoid-c-arrays)
+    static constexpr Binding bindings[] = {
+        {KEY_W,  "PLAYER_MOVE_FORWARD"},
+        {KEY_S, "PLAYER_MOVE_BACKWARD"},
+        {KEY_A,     "PLAYER_MOVE_LEFT"},
+        {KEY_D,    "PLAYER_MOVE_RIGHT"}
+    };
 
-//       MeshComponent playerMesh;
-//       playerMesh.mesh = GenMeshCube(1.0f, 1.0f, 1.0f);
-//       entityManager.CreateEntity(Position3D{0.0f, 0.0f, 0.0f}, Velocity3D{0.0f, 0.0f, 0.0f}, playerMesh,
-//       SceneTag{"Game"});
-//   }
+    return bindings;
+  }
 
-//   void Update() override {
-//       Log::Trace("GameScene Update");
-//   }
+  void Initialize() override {
+    Log::Get().Info("GameScene::Initialize");
 
-//   void OnEnter() override {
-//       Log::Info("Entered Game Scene");
-//   }
+    // auto camera = m_entities.CreateLabeledEntity("camera", Position3D{0.0F, 10.0F, 10.0F});
+    // m_components.AttachComponent(camera, CameraComponent{});
+    // m_entities.CreateEntity(Position3D{0.0F, -1.0F, 0.0F}, MeshComponent(GenMeshPlane(10.0f, 10.0f, 1,
+    // 1)));
 
-//   void OnExit() override {
-//       Log::Info("Exited Game Scene");
-//   }
-// };
+    // MeshComponent cubeMesh1;
+    // cubeMesh1.mesh  = GenMeshCube(1.0f, 1.0f, 1.0f);
+    // cubeMesh1.color = BLUE;
+    // entityManager.CreateEntity(Position3D{1.0f, 0.0f, 1.0f}, cubeMesh1, SceneTag{"Game"});
+
+    // MeshComponent cubeMesh2;
+    // cubeMesh2.mesh  = GenMeshCube(1.0f, 1.0f, 1.0f);
+    // cubeMesh2.color = GREEN;
+    // entityManager.CreateEntity(Position3D{-1.0f, 0.0f, -1.0f}, cubeMesh2, SceneTag{"Game"});
+
+    // MeshComponent playerMesh;
+    // playerMesh.mesh = GenMeshCube(1.0f, 1.0f, 1.0f);
+    // entityManager.CreateEntity(Position3D{0.0f, 0.0f, 0.0f}, Velocity3D{0.0f, 0.0f, 0.0f}, playerMesh,
+    //                            SceneTag{"Game"});
+  }
+
+  void OnEnter() override { Log::Get().Info("GameScene::OnEnter"); }
+  void OnExit() override { Log::Get().Info("GameScene::OnExit"); }
+
+  void PreRender() override {
+    BeginDrawing();
+    ClearBackground(RAYWHITE);
+  }
+
+  void PostRender() override {
+    DrawFPS(5, 5);
+    EndDrawing();
+  }
+};

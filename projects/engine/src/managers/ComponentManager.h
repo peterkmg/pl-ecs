@@ -9,7 +9,7 @@
 #include "ecs/ComponentPool.h"
 #include "util/Logger.h"
 
-class ComponentStorage {
+class ComponentManager {
   // TODO(pk): Hopefully custom hash works, needs testing, otherwise fallback to map<size_t, ComponentPool>
   struct typeid_hash {
     size_t operator()(std::type_index const& a_ti) const noexcept { return a_ti.hash_code(); }
@@ -27,14 +27,14 @@ class ComponentStorage {
   }
 
  public:
-  ComponentStorage(const ComponentStorage&)            = delete;
-  ComponentStorage(ComponentStorage&&)                 = delete;
-  ComponentStorage& operator=(const ComponentStorage&) = delete;
-  ComponentStorage& operator=(ComponentStorage&&)      = delete;
-  ~ComponentStorage()                                  = default;
+  ComponentManager(const ComponentManager&)            = delete;
+  ComponentManager(ComponentManager&&)                 = delete;
+  ComponentManager& operator=(const ComponentManager&) = delete;
+  ComponentManager& operator=(ComponentManager&&)      = delete;
+  ~ComponentManager()                                  = default;
 
   template <DerivedComponent... C>
-  ComponentStorage(tag_list_t<C...> /*unused*/, size_t a_initialCapacity, size_t a_resizeIncrement) {
+  ComponentManager(tag_list_t<C...> /*unused*/, size_t a_initialCapacity, size_t a_resizeIncrement) {
     (m_storageMap.try_emplace(typeid(C), ComponentPool(tag<C>, a_initialCapacity, a_resizeIncrement)), ...);
   }
 

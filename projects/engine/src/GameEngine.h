@@ -1,24 +1,22 @@
 #pragma once
 
-#include "ecs/Component.h"
-#include "ecs/Registry.h"
-#include "ecs/System.h"
-#include "managers/ActionManager.h"
-#include "managers/ComponentStorage.h"
-#include "managers/EntityManager.h"
-// #include "managers/SceneManager.h"
-#include "managers/SystemManager.h"
+#include <ankerl/unordered_dense.h>
 
-constexpr u32_t kDefaultCapacity  = 100;
-constexpr u32_t kDefaultIncrement = 100;
+#include <typeindex>
+
+#include "Scene.h"
 
 class GameEngine {
-  ComponentStorage m_storage;
-  EntityManager    m_entityManager;
-  SystemManager    m_systemManager;
-  // SceneManager     m_sceneManager;
-  ActionManager m_actionManager;
-  // EventManager     m_eventManager;
+  struct typeid_hash {
+    size_t operator()(std::type_index const& a_ti) const noexcept { return a_ti.hash_code(); }
+  };
+
+  using SceneMap = ankerl::unordered_dense::map<std::type_index, std::shared_ptr<Scene>, typeid_hash>;
+
+  SceneMap               m_scenes;
+  std::shared_ptr<Scene> m_currentScene;
+
+  GameEngine() = default;
 
  public:
   GameEngine(const GameEngine&)            = delete;
@@ -27,25 +25,41 @@ class GameEngine {
   GameEngine& operator=(GameEngine&&)      = delete;
   ~GameEngine()                            = default;
 
-  template <DerivedComponent... C, DerivedSystem... S>
-  explicit GameEngine(EngineComponents<C...>& /*unused*/, EngineSystems<S...>& esys,
-                      u32_t a_initialCapacity = kDefaultCapacity, u32_t a_resizeIncrement = kDefaultIncrement)
-      : m_storage(tag_list<C...>, a_initialCapacity, a_resizeIncrement),
-        m_entityManager(m_storage, a_initialCapacity, a_resizeIncrement),
-        m_systemManager(tag_list<S...>, *this),
-        m_actionManager(*this) {}
-
-  void Update() {
-    m_entityManager.ManageEntityFlow();
-    m_systemManager.ExecuteUpdateSystems();
+  static GameEngine& Get() {
+    static GameEngine instance;
+    return instance;
   }
 
-  void Render() { m_systemManager.ExecuteRenderSystems(); }
+  template <DerivedScene S, DerivedComponent... Cs, DerivedSystem... Ss>
+  void AddScene(RegisteredComponents<Cs...> a_components, RegisteredSystems<Ss...> a_systems) {
+    m_scenes[typeid(S)] = std::make_shared<S>(a_components, a_systems, 100, 100);
+    // if current scene is not set, set it to the first scene added
+    if (!m_currentScene) { SwitchScene<S>(); }
+  }
 
-  [[nodiscard]] auto& GetEntityManager() { return m_entityManager; }
-  [[nodiscard]] auto& GetComponentStorage() { return m_storage; }
-  [[nodiscard]] auto& GetSystemManager() { return m_systemManager; }
-  // [[nodiscard]] auto& GetSceneManager() { return m_sceneManager; }
-  [[nodiscard]] auto& GetActionManager() { return m_actionManager; }
-  // [[nodiscard]] auto& GetEventManager() { return m_eventManager; }
+  template <DerivedScene S>
+  void SwitchScene() {
+    if (auto iter = m_scenes.find(typeid(S)); iter != m_scenes.end()) {
+      if (m_currentScene) { m_currentScene->OnExit(); }
+
+      m_currentScene = iter->second;
+
+      if (!m_currentScene->IsInitialized()) {
+        m_currentScene->Initialize();
+        m_currentScene->SetInitialized(true);
+      }
+
+      m_currentScene->OnEnter();
+    } else {
+      Log::Get().Error("Attempted to switch to unknown scene. Ignoring.");
+    }
+  }
+
+  void Update() {
+    if (m_currentScene) { m_currentScene->Update(); }
+  }
+
+  void Render() {
+    if (m_currentScene) { m_currentScene->Render(); }
+  }
 };
