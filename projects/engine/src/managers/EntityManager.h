@@ -17,9 +17,9 @@ class EntityManager {
   size_t m_maxId = 0;
   size_t m_resizeIncrement;
   // https://stackoverflow.com/a/32821197/23635246
-  // might be that u8_t vector is faster?
-  std::vector<bool>  m_active;
-  std::vector<bool>  m_entities;
+  // tested that i32_t is faster here that bool, 1 == active, 0 == inactive
+  std::vector<i32_t> m_active;
+  std::vector<i32_t> m_entities;
   std::queue<size_t> m_createQueue;
   std::queue<size_t> m_destroyQueue;
 
@@ -32,19 +32,19 @@ class EntityManager {
 
     if (iter != m_entities.end()) {
       m_maxId         = std::max(idx, m_maxId);
-      m_entities[idx] = true;
+      m_entities[idx] = 1;
       return idx;
     }
 
     m_maxId = m_entities.size();
-    m_entities.resize(m_maxId + m_resizeIncrement, false);
-    m_entities[m_maxId] = true;
+    m_entities.resize(m_maxId + m_resizeIncrement, 0);
+    m_entities[m_maxId] = 1;
     return m_maxId;
   }
 
   void ActivateEntity(size_t a_entityId) {
-    if (a_entityId >= m_active.size()) { m_active.resize(a_entityId + m_resizeIncrement, false); }
-    m_active[a_entityId] = true;
+    if (a_entityId >= m_active.size()) { m_active.resize(a_entityId + m_resizeIncrement, 0); }
+    m_active[a_entityId] = 1;
   }
 
  public:
@@ -54,13 +54,13 @@ class EntityManager {
   EntityManager& operator=(EntityManager&&)      = delete;
   ~EntityManager()                               = default;
   EntityManager(ComponentManager& a_storage, size_t a_initialCapacity, size_t a_resizeIncrement)
-      : m_components(a_storage), m_resizeIncrement(a_resizeIncrement), m_active(a_initialCapacity, false) {}
+      : m_components(a_storage), m_resizeIncrement(a_resizeIncrement), m_active(a_initialCapacity, 0) {}
 
-  [[nodiscard]] bool IsActive(size_t a_entityId) const { return m_active[a_entityId]; }
+  [[nodiscard]] bool IsActive(size_t a_entityId) const { return m_active[a_entityId] == 1; }
 
   [[nodiscard]] auto GetActiveEntities() const {
     return std::views::iota(0ULL, m_active.size()) |
-           std::views::filter([this](size_t idx) { return m_active[idx]; });
+           std::views::filter([this](size_t idx) { return m_active[idx] == 1; });
   }
 
   template <DerivedComponent... C>
@@ -74,7 +74,7 @@ class EntityManager {
     while (!m_destroyQueue.empty()) {
       size_t entityId = m_destroyQueue.front();
       m_destroyQueue.pop();
-      m_entities[entityId] = false;
+      m_entities[entityId] = 0;
     }
 
     while (!m_createQueue.empty()) {
@@ -132,7 +132,7 @@ class EntityManager {
 
   [[nodiscard]] bool HasActiveLabeledEntity(std::string_view a_label) const {
     auto iter = m_labelToIdMap.find(a_label);
-    return iter != m_labelToIdMap.end() && m_active[iter->second];
+    return iter != m_labelToIdMap.end() && m_active[iter->second] == 1;
   }
 
   // TODO(pk): This has to remove entity's components as well
@@ -142,7 +142,7 @@ class EntityManager {
       m_idToLabelMap.erase(a_entityId);
     }
 
-    m_active[a_entityId] = false;
+    m_active[a_entityId] = 0;
 
     m_destroyQueue.push(a_entityId);
   }

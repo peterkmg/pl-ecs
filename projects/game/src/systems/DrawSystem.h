@@ -6,6 +6,8 @@
 #include <raylib.h>
 #include <util/Logger.h>
 
+#include <execution>
+
 #include "Components.h"
 
 class DrawSystem2D : public System {
@@ -15,16 +17,17 @@ class DrawSystem2D : public System {
   }
 
   static void OnRender(Scene& a_scene) {
-    auto& cmp = a_scene.Components();
     for (auto entity : a_scene.Entities().GetActiveEntities()) {
-      if (!cmp.HasComponents<CPosition2D, CTexture2D, CColor>(entity)) { continue; }
+      if (!a_scene.Components().HasComponents<CPosition2D, CTexture2D, CColor>(entity)) { continue; }
 
-      auto& pos = cmp.GetComponent<CPosition2D>(entity);
-      auto& tex = cmp.GetComponent<CTexture2D>(entity);
-      auto& col = cmp.GetComponent<CColor>(entity);
+      auto& pos = a_scene.Components().GetComponent<CPosition2D>(entity);
+      auto& tex = a_scene.Components().GetComponent<CTexture2D>(entity);
+      auto& col = a_scene.Components().GetComponent<CColor>(entity);
 
       DrawTexture(tex, pos.x, pos.y, col);
     }
+
+    // Log::Get().Trace("RenderSystem::OnUpdate");
   }
 };
 
