@@ -16,7 +16,20 @@ class MovementSystem2D : public System {
     a_systemManager.RegisterForUpdate(OnUpdate);
   }
 
-  static void OnUpdate(Scene& a_scene) {}
+  static void OnUpdate(Scene& a_scene) {
+    for (auto entity : a_scene.Entities().GetActiveEntities()) {
+      if (!a_scene.Components().HasComponents<CPosition2D, CVelocity2D>(entity)) { return; }
+
+      auto& pos = a_scene.Components().GetComponent<CPosition2D>(entity);
+      auto& vel = a_scene.Components().GetComponent<CVelocity2D>(entity);
+
+      pos.x += vel.x;
+      pos.y += vel.y;
+
+      if (pos.x > static_cast<f32_t>(GetScreenWidth()) || pos.x < 0) { vel.x *= -1; }
+      if (pos.y > static_cast<f32_t>(GetScreenHeight()) || pos.y < 0) { vel.y *= -1; }
+    }
+  }
 };
 
 class MovementSystem3D : public System {
@@ -38,5 +51,6 @@ class MovementSystem3D : public System {
 
       // Log::Get().Trace(fmt::format("Position: ({}, {}, {})", pos.x, pos.y, pos.z));
     }
+    // Log::Get().Trace("MovementSystem3D::OnUpdate");
   }
 };

@@ -8,31 +8,51 @@
 
 #include "Components.h"
 
+class DrawSystem2D : public System {
+ public:
+  void RegisterInterests(SystemManager& a_systemManager) override {
+    a_systemManager.RegisterForRender(OnRender);
+  }
+
+  static void OnRender(Scene& a_scene) {
+    auto& cmp = a_scene.Components();
+    for (auto entity : a_scene.Entities().GetActiveEntities()) {
+      if (!cmp.HasComponents<CPosition2D, CTexture2D, CColor>(entity)) { continue; }
+
+      auto& pos = cmp.GetComponent<CPosition2D>(entity);
+      auto& tex = cmp.GetComponent<CTexture2D>(entity);
+      auto& col = cmp.GetComponent<CColor>(entity);
+
+      DrawTexture(tex, pos.x, pos.y, col);
+    }
+  }
+};
+
 class DrawSystem3D : public System {
  public:
   void RegisterInterests(SystemManager& a_systemManager) override {
-    a_systemManager.RegisterForUpdate(OnUpdate);
+    a_systemManager.RegisterForRender(OnRender);
   }
 
-  static void OnUpdate(Scene& a_scene) {
+  static void OnRender(Scene& a_scene) {
     // DrawText("Hello, World!", 100, 10, 20, DARKGRAY);
     if (!a_scene.Entities().HasActiveLabeledEntity("camera")) { return; }
     auto  cameraId = a_scene.Entities().GetEntityByLabel("camera");
     auto& camera   = a_scene.Components().GetComponent<CCamera3D>(cameraId);
 
     BeginMode3D(camera);
+
     for (auto entity : a_scene.Entities().GetActiveEntities()) {
       if (!a_scene.Components().HasComponents<CPosition3D, CMesh, CColor>(entity)) { continue; }
 
-      auto& pos   = a_scene.Components().GetComponent<CPosition3D>(entity);
-      auto& mesh  = a_scene.Components().GetComponent<CMesh>(entity);
-      auto& color = a_scene.Components().GetComponent<CColor>(entity);
+      auto& pos  = a_scene.Components().GetComponent<CPosition3D>(entity);
+      auto& mesh = a_scene.Components().GetComponent<CMesh>(entity);
+      // auto& color = a_scene.Components().GetComponent<CColor>(entity);
 
       DrawMesh(mesh, LoadMaterialDefault(), MatrixTranslate(pos.x, pos.y, pos.z));
     }
 
     EndMode3D();
-
     // Log::Get().Trace("RenderSystem::OnUpdate");
   }
 };

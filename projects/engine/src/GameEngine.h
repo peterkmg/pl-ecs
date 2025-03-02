@@ -31,8 +31,9 @@ class GameEngine {
   }
 
   template <DerivedScene S, DerivedComponent... Cs, DerivedSystem... Ss>
-  void AddScene(RegisteredComponents<Cs...> a_components, RegisteredSystems<Ss...> a_systems) {
-    m_scenes[typeid(S)] = std::make_shared<S>(a_components, a_systems, 100, 100);
+  void AddScene(RegisteredComponents<Cs...> a_components, RegisteredSystems<Ss...> a_systems,
+                u32_t a_initialCapacity, u32_t a_resizeIncrement) {
+    m_scenes[typeid(S)] = std::make_shared<S>(a_components, a_systems, a_initialCapacity, a_resizeIncrement);
   }
 
   template <DerivedScene S>

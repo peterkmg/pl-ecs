@@ -7,17 +7,16 @@
 
 #include "Scene.h"
 
-void SystemManager::RegisterForUpdate(std::function<void(Scene&)>&& a_updateCallback) {
-  m_updateSystems.push_back(std::move(a_updateCallback));
+void SystemManager::RegisterForUpdate(void (*a_updateCallback)(Scene&)) {
+  m_updateSystems.push_back(a_updateCallback);
 }
 
-void SystemManager::RegisterForRender(std::function<void(Scene&)>&& a_renderCallback) {
-  m_renderSystems.push_back(std::move(a_renderCallback));
+void SystemManager::RegisterForRender(void (*a_renderCallback)(Scene&)) {
+  m_renderSystems.push_back(a_renderCallback);
 }
 
-void SystemManager::RegisterForAction(std::string_view                           a_action,
-                                      std::function<void(Scene&, ActionState)>&& a_callback) {
-  m_scene.Actions().RegisterAction(a_action, std::move(a_callback));
+void SystemManager::RegisterForAction(std::string_view a_action, void (*a_callback)(Scene&, ActionState)) {
+  m_scene.Actions().RegisterAction(a_action, a_callback);
 }
 
 void SystemManager::ExecuteUpdateSystems() {

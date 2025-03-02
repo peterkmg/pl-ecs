@@ -44,8 +44,8 @@ class ComponentPool {
   template <DerivedComponent C>
   explicit ComponentPool(tag_t<C> /*unused*/, size_t a_initialCapacity, size_t a_resizeIncrement)
       : m_componentSize(sizeof(C)),
-        m_sparseIncrement(a_resizeIncrement),
         m_denseIncrement(a_resizeIncrement * m_componentSize),
+        m_sparseIncrement(a_resizeIncrement),
         m_sparse(a_initialCapacity, std::nullopt),
         m_destroy([](void* ptr) { static_cast<C*>(ptr)->~C(); }) {
     // allocate enough space for initial capacity

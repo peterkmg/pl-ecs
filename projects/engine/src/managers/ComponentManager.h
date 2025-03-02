@@ -61,6 +61,13 @@ class ComponentManager {
 
     Log::Get().Error("Attempted to retrieve non-existent component type, returning dummy.");
     return self.template MakeDummyComponent<C>();
+
+    // if (!self.m_storageMap.contains(typeid(C))) {
+    //   Log::Get().Error("Attempted to retrieve non-existent component type, returning dummy.");
+    //   return self.template MakeDummyComponent<C>();
+    // }
+
+    // return self.m_storageMap.at(typeid(C)).template GetComponent<C>(a_entityId);
   }
 
   template <DerivedComponent C>

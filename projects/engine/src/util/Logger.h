@@ -19,12 +19,12 @@ class Log {
   Log& operator=(Log&&)      = delete;
   ~Log()                     = default;
 
-  static Log& Get();
+  EAPI static Log& Get();
 
-  void Error(std::string_view a_msg);
-  void Warn(std::string_view a_msg);
-  void Info(std::string_view a_msg);
-  void Debug(std::string_view a_msg);
-  void Trace(std::string_view a_msg);
-  void Critical(std::string_view a_msg);
+  EAPI void Error(std::string_view a_msg);
+  EAPI void Warn(std::string_view a_msg);
+  EAPI void Info(std::string_view a_msg);
+  EAPI void Debug(std::string_view a_msg);
+  EAPI void Trace(std::string_view a_msg);
+  EAPI void Critical(std::string_view a_msg);
 };

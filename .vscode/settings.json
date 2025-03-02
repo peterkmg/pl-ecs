@@ -4,7 +4,7 @@
   },
   "clang-format.executable": "clang-format",
   "clangd.path": "clangd",
-  "cSpell.words": ["NOLINTNEXTLINE"],
+  "cSpell.words": ["bext", "NOLINTNEXTLINE"],
   "cmake.copyCompileCommands": "${workspaceFolder}/.vscode/compile_commands.json",
   "explorer.fileNesting.enabled": false
 }

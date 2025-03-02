@@ -63,3 +63,5 @@ using f128_t = long double;
 #endif                     // _WIN32
 
 #include <raylib.h>
+
+#define EAPI __declspec(dllexport)

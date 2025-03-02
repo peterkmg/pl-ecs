@@ -1,8 +1,5 @@
 #pragma once
 
-#include <ankerl/unordered_dense.h>
-
-#include <functional>
 #include <memory>
 #include <memory_resource>
 #include <string_view>
@@ -18,8 +15,8 @@ class SystemManager {
 
   std::pmr::monotonic_buffer_resource                     m_localPool;  // deallocates last
   std::vector<std::unique_ptr<System, void (*)(System*)>> m_systems;
-  std::vector<std::function<void(Scene&)>>                m_updateSystems;
-  std::vector<std::function<void(Scene&)>>                m_renderSystems;
+  std::vector<void (*)(Scene&)>                           m_updateSystems;
+  std::vector<void (*)(Scene&)>                           m_renderSystems;
 
   Scene& m_scene;  // NOLINT (cppcoreguidelines-avoid-const-or-ref-data-members)
 
@@ -32,7 +29,7 @@ class SystemManager {
 
   template <DerivedSystem... Ss>
   explicit SystemManager(tag_list_t<Ss...> /*unused*/, Scene& a_scene)
-      : m_scene(a_scene), m_localPool(CalculatePoolSize<Ss...>()) {
+      : m_localPool(CalculatePoolSize<Ss...>()), m_scene(a_scene) {
     m_systems.reserve(sizeof...(Ss));  // reserve space in pointer vector
 
     (m_systems.push_back(std::unique_ptr<System, void (*)(System*)>(
@@ -49,11 +46,11 @@ class SystemManager {
   SystemManager& operator=(SystemManager&&)      = delete;
   ~SystemManager()                               = default;
 
-  void ExecuteUpdateSystems();
-  void ExecuteRenderSystems();
+  EAPI void ExecuteUpdateSystems();
+  EAPI void ExecuteRenderSystems();
 
-  void RegisterForUpdate(std::function<void(Scene&)>&& a_updateCallback);
-  void RegisterForRender(std::function<void(Scene&)>&& a_renderCallback);
-  void RegisterForAction(std::string_view a_action, std::function<void(Scene&, ActionState)>&& a_callback);
+  EAPI void RegisterForUpdate(void (*a_updateCallback)(Scene&));
+  EAPI void RegisterForRender(void (*a_renderCallback)(Scene&));
+  EAPI void RegisterForAction(std::string_view a_action, void (*a_callback)(Scene&, ActionState));
   // void RegisterForEvent(std::string_view a_event, std::function<void()>&& a_callback);
 };

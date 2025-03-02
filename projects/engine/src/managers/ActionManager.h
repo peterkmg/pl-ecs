@@ -3,7 +3,6 @@
 #include <ankerl/unordered_dense.h>
 
 #include <algorithm>
-#include <functional>
 #include <string_view>
 
 class Scene;
@@ -16,8 +15,7 @@ enum ActionState : u8_t {
 class ActionManager {
   Scene& m_scene;
 
-  ankerl::unordered_dense::map<std::string_view, std::vector<std::function<void(Scene&, ActionState)>>>
-      m_callbacks;
+  ankerl::unordered_dense::map<std::string_view, std::vector<void (*)(Scene&, ActionState)>> m_callbacks;
 
  public:
   ActionManager(const ActionManager&)            = delete;
@@ -28,12 +26,12 @@ class ActionManager {
 
   explicit ActionManager(Scene& a_scene) : m_scene(a_scene) {}
 
-  void RegisterAction(std::string_view a_action, std::function<void(Scene&, ActionState)>&& a_callback) {
-    if (m_callbacks.find(a_action) == m_callbacks.end()) {
-      m_callbacks[a_action] = std::vector<std::function<void(Scene&, ActionState)>>();
+  void RegisterAction(std::string_view a_action, void (*a_callback)(Scene&, ActionState)) {
+    if (!m_callbacks.contains(a_action)) {
+      m_callbacks[a_action] = std::vector<void (*)(Scene&, ActionState)>();
     }
 
-    m_callbacks[a_action].push_back(std::move(a_callback));
+    m_callbacks[a_action].push_back(a_callback);
   }
 
   void TriggerAction(std::string_view a_action, ActionState a_state) {

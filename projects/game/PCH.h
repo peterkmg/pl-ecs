@@ -66,3 +66,5 @@ using f128_t = long double;
 #include <raymath.h>
 
 #include "src/Components.h"
+
+#define EAPI __declspec(dllexport)

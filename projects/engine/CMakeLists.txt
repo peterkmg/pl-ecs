@@ -30,7 +30,12 @@ target_sources(${engine}
   FILES ${headers}
 )
 
-# target_compile_options(${engine} PRIVATE -Wall -Wextra)
+if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
+  target_compile_options(${engine} PRIVATE -O3)
+endif()
+
+# set_property(TARGET ${engine} PROPERTY POSITION_INDEPENDENT_CODE ON)
+target_compile_options(${engine} PRIVATE -Wall -Wextra)
 target_compile_features(${engine} PRIVATE cxx_std_23)
 target_precompile_headers(${engine} PRIVATE PCH.h)
 target_include_directories(${engine} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)

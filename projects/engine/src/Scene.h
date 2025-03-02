@@ -19,10 +19,10 @@ class Scene {
 
  protected:
   // NOLINTBEGIN (misc-non-private-member-variables-in-classes)
+  ActionManager    m_actions;
   ComponentManager m_components;
   EntityManager    m_entities;
   SystemManager    m_systems;
-  ActionManager    m_actions;
   // NOLINTEND (misc-non-private-member-variables-in-classes)
 
   using Binding = const std::pair<const i32_t, const std::string_view>;
@@ -37,12 +37,13 @@ class Scene {
   template <DerivedComponent... Cs, DerivedSystem... Ss>
   explicit Scene(RegisteredComponents<Cs...> /*unused*/, RegisteredSystems<Ss...> /*unused*/,
                  u32_t a_initialCapacity = kDefaultCapacity, u32_t a_resizeIncrement = kDefaultIncrement)
-      : m_components(tag_list<Cs...>, a_initialCapacity, a_resizeIncrement),
+      : m_actions(*this),
+        m_components(tag_list<Cs...>, a_initialCapacity, a_resizeIncrement),
         m_entities(m_components, a_initialCapacity, a_resizeIncrement),
-        m_systems(tag_list<Ss...>, *this),
-        m_actions(*this) {}
+        m_systems(tag_list<Ss...>, *this) {}
 
-  [[nodiscard]] virtual std::span<Binding> Bindings() const { return {}; }
+  [[nodiscard]] virtual std::span<Binding> KeyBindings() const { return {}; }
+  [[nodiscard]] virtual std::span<Binding> MouseBindings() const { return {}; }
 
   virtual void Initialize() {}
 

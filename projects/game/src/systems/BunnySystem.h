@@ -1,0 +1,33 @@
+#pragma once
+
+#include <Scene.h>
+#include <ecs/System.h>
+#include <raylib.h>
+
+#include "Components.h"
+#include "managers/ActionManager.h"
+#include "util/Logger.h"
+
+class BunnySystem : public System {
+ public:
+  void RegisterInterests(SystemManager& a_systemManager) override {
+    a_systemManager.RegisterForAction("BUNNY", OnLeftClick);
+  }
+
+  static void OnLeftClick(Scene& a_scene, ActionState a_state) {
+    if (a_state != ActionState::BEGIN) { return; }
+
+    static auto tex = LoadTexture("resources/wabbit_alpha.png");
+
+    for (auto i = 0; i < 5000; ++i) {
+      a_scene.Entities().CreateEntity(
+          CTexture2D(tex), CPosition2D(GetMousePosition()),
+          CVelocity2D({
+              {static_cast<f32_t>(GetRandomValue(-250, 250)) / 60.0F,
+               static_cast<f32_t>(GetRandomValue(-250, 250)) / 60.0F}
+      }),
+          CColor({{static_cast<u8_t>(GetRandomValue(50, 240)), static_cast<u8_t>(GetRandomValue(50, 240)),
+                   static_cast<u8_t>(GetRandomValue(50, 240)), 255}}));
+    }
+  }
+};

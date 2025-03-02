@@ -43,7 +43,7 @@ class EntityManager {
   }
 
   void ActivateEntity(size_t a_entityId) {
-    if (a_entityId >= m_entities.size()) { m_entities.resize(a_entityId + m_resizeIncrement, false); }
+    if (a_entityId >= m_active.size()) { m_active.resize(a_entityId + m_resizeIncrement, false); }
     m_active[a_entityId] = true;
   }
 
@@ -56,10 +56,18 @@ class EntityManager {
   EntityManager(ComponentManager& a_storage, size_t a_initialCapacity, size_t a_resizeIncrement)
       : m_components(a_storage), m_resizeIncrement(a_resizeIncrement), m_active(a_initialCapacity, false) {}
 
-  [[nodiscard]] bool IsEntityActive(size_t a_entityId) const { return m_active[a_entityId]; }
+  [[nodiscard]] bool IsActive(size_t a_entityId) const { return m_active[a_entityId]; }
+
   [[nodiscard]] auto GetActiveEntities() const {
     return std::views::iota(0ULL, m_active.size()) |
            std::views::filter([this](size_t idx) { return m_active[idx]; });
+  }
+
+  template <DerivedComponent... C>
+  [[nodiscard]] auto GetActiveWithComponents() const {
+    return std::views::iota(0ULL, m_active.size()) | std::views::filter([this](size_t idx) {
+             return m_active[idx] && m_components.HasComponents<C...>(idx);
+           });
   }
 
   void ManageEntityFlow() {
@@ -72,8 +80,14 @@ class EntityManager {
     while (!m_createQueue.empty()) {
       size_t entityId = m_createQueue.front();
       m_createQueue.pop();
-      m_active[entityId] = true;
+      ActivateEntity(entityId);
     }
+  }
+
+  size_t CreateEntity() {
+    size_t entityId = GetFirstInactiveId();
+    m_createQueue.push(entityId);
+    return entityId;
   }
 
   template <DerivedComponent... C>
@@ -132,4 +146,6 @@ class EntityManager {
 
     m_destroyQueue.push(a_entityId);
   }
+
+  [[nodiscard]] size_t GetMaxId() const { return m_maxId; }
 };

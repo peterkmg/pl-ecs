@@ -13,7 +13,11 @@ add_executable(${game} ${headers} ${sources})
 
 set_target_properties(${game} PROPERTIES ENABLE_EXPORTS ON)
 
-# target_compile_options(${game} PRIVATE -Wall -Wextra)
+if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
+  target_compile_options(${engine} PRIVATE -O3)
+endif()
+
+target_compile_options(${game} PRIVATE -Wall -Wextra)
 target_compile_definitions(${game} PRIVATE _UNICODE)
 target_compile_features(${game} PRIVATE cxx_std_23)
 target_precompile_headers(${game} PRIVATE PCH.h)
@@ -28,6 +32,11 @@ if(WIN32)
     COMMAND_EXPAND_LISTS
   )
 endif()
+
+add_custom_command(TARGET ${game} POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/resources" $<TARGET_FILE_DIR:${game}>/resources
+  COMMAND_EXPAND_LISTS
+)
 
 # ---- Tests ----
 if(BUILD_TESTING)
