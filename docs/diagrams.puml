@@ -1,0 +1,318 @@
+@startuml promise-land-uml
+
+' Abstract classes and interfaces
+abstract class Component {
+}
+
+abstract class System {
+  +virtual RegisterInterests(SystemManager)
+}
+
+
+
+' Engine Core Group
+package "Promise Land Engine" <<Rectangle>> {
+  abstract class Scene {
+    -bool m_isInitialized
+    -ActionManager m_actions
+    -ComponentManager m_components
+    -EntityManager m_entities
+    -SystemManager m_systems
+    +Scene(RegisteredComponents, RegisteredSystems, u32_t, u32_t)
+    +virtual KeyBindings() : array[pair[int, string]]
+    +virtual MouseBindings() : array[pair[int, string]]
+    +virtual Initialize()
+    +virtual OnEnter()
+    +virtual OnExit()
+    +virtual PreUpdate()
+    +virtual PostUpdate()
+    +Update()
+    +virtual PreRender()
+    +virtual PostRender()
+    +Render()
+    +IsInitialized() : bool
+    +Entities() : EntityManager
+    +Components() : ComponentManager
+    +Systems() : SystemManager
+    +Actions() : ActionManager
+    +SetInitialized(bool)
+  }
+
+  class ComponentPool {
+    -size_t m_componentSize
+    -size_t m_denseIncrement
+    -size_t m_sparseIncrement
+    -size_t m_nextIndex
+    -array[byte] m_dense
+    -array[optional<size_t>] m_sparse
+    -array[size_t] m_reverse
+    -void (*m_destroy)(void*)
+    +ComponentPool(size_t, size_t)
+    +AttachComponent(size_t, Component...)
+    +DetachComponent(size_t)
+    +GetComponent(size_t) : Component
+    +HasComponent(size_t) : bool
+  }
+
+  class ComponentManager {
+    -map[type, ComponentPool] m_storageMap
+    +ComponentManager(size_t, size_t)
+    +HasComponent(size_t) : bool
+    +HasComponents(size_t) : bool
+    +GetComponent(size_t) : Component
+    +AttachComponent(size_t, Component)
+    +AttachComponents(size_t, Component...)
+    +DetachComponent(size_t)
+    +DetachComponents(size_t)
+  }
+
+  class EntityManager {
+    -Scene m_scene
+    -size_t m_maxId
+    -size_t m_resizeIncrement
+    -array[bool] m_active
+    -array[bool] m_entities
+    -queue[size_t] m_createQueue
+    -queue[size_t] m_destroyQueue
+    -map[string, size_t] m_labelToIdMap
+    -map[size_t, string] m_idToLabelMap
+    +EntityManager(Scene, size_t, size_t)
+    +IsActive(size_t) : bool
+    +GetActiveEntities() : range<size_t>
+    +GetActiveWithComponents() : range<size_t>
+    +ManageEntityFlow()
+    +CreateEntity() : size_t
+    +CreateEntity(Component...) : size_t
+    +CreateLabeledEntity(string, Component...) : size_t
+    +GetEntityByLabel(string) : size_t
+    +HasLabeledEntity(string) : bool
+    +HasActiveLabeledEntity(string) : bool
+    +DestroyEntity(size_t)
+    +GetMaxId() : size_t
+    -GetFirstInactiveId() : size_t
+    -ActivateEntity(size_t)
+  }
+
+  class ActionManager {
+    -Scene m_scene
+    -map[string array[void (*)(Scene, ActionState)]> m_callbacks
+    +ActionManager(Scene)
+    +RegisterAction(string, void (*)(Scene, ActionState))
+    +TriggerAction(string, ActionState)
+  }
+
+  class SystemManager {
+    -monotonic_buffer_resource m_localPool
+    -array[System] m_systems
+    -array[void (*)(Scene)] m_updateSystemsCallbacks
+    -array[void (*)(Scene)] m_updateSystemsCallbacks
+    -Scene m_scene
+    +SystemManager(Scene)
+    +ExecuteUpdateSystems()
+    +ExecuteRenderSystems()
+    +RegisterForUpdate(void (*)(Scene))
+    +RegisterForRender(void (*)(Scene))
+    +RegisterForAction(string, void (*)(Scene, ActionState))
+  }
+
+  ' Registry Classes
+class ComponentRegistry {
+  +static BeginRegistration() : Registrar<>
+}
+
+class "ComponentRegistry::Registrar" as RegistrarC {
+  +RegisterComponent<C>() : Registrar<Cs..., C>
+  +FinishRegistration() : RegisteredComponents<Cs...>
+}
+
+class "RegisteredComponents" as RegComponents {
+  +ComponentsTuple : tuple<Cs...>
+}
+
+class SystemRegistry {
+  +static BeginRegistration() : Registrar<>
+}
+
+class "SystemRegistry::Registrar" as RegistrarS {
+  +RegisterSystem<S>() : Registrar<Ss..., S>
+  +FinishRegistration() : RegisteredSystems<Ss...>
+}
+
+class "RegisteredSystems" as RegSystems {
+}
+
+' Other Classes
+class Log {
+  -unique_ptr[Logger] m_logger
+  +static Get() : Log&
+  +Error(string_view)
+  +Warn(string_view)
+  +Info(string_view)
+  +Debug(string_view)
+  +Trace(string_view)
+  +Critical(string_view)
+}
+
+class GameEngine {
+  -map[type_index, shared_ptr[Scene]] m_scenes
+  -shared_ptr[Scene] m_currentScene
+  +static Get() : GameEngine&
+  +AddScene<S, Cs..., Ss...>(RegisteredComponents<Cs...>, RegisteredSystems<Ss...>, u32_t, u32_t)
+  +SwitchScene<S>()
+  +Update()
+  +Render()
+}
+}
+
+' Components Group
+package "Components" <<Rectangle>> {
+  class CPosition2D {
+    +x : f32_t
+    +y : f32_t
+  }
+
+  class CPosition3D {
+    +x : f32_t
+    +y : f32_t
+    +z : f32_t
+  }
+
+  class CVelocity2D {
+    +x : f32_t
+    +y : f32_t
+  }
+
+  class CVelocity3D {
+    +x : f32_t
+    +y : f32_t
+    +z : f32_t
+  }
+
+  class CColor {
+    +r : u8_t
+    +g : u8_t
+    +b : u8_t
+    +a : u8_t
+  }
+
+  class CCamera3D {
+    +position : Vector3
+    +target : Vector3
+    +up : Vector3
+    +fovy : f32_t
+    +projection : i32_t
+  }
+
+  class CTexture2D {
+    +id : u32_t
+    +width : i32_t
+    +height : i32_t
+    +mipmaps : i32_t
+    +format : i32_t
+  }
+
+  class CMesh {
+    vertexCount : i32_t
+    triangleCount : i32_t
+    vertices : f32_t*
+    texcoords : f32_t*
+    normals : f32_t*
+    tangents : f32_t*
+    colors : u8_t*
+    indices : u16_t*
+    animVertices : f32_t*
+    animNormals : f32_t*
+  }
+}
+
+' Concrete Scene
+class GameScene {
+  +KeyBindings() : array[Binding]
+  +MouseBindings() : array[Binding]
+  +Initialize()
+  +OnEnter()
+  +OnExit()
+  +PreUpdate()
+  +PostUpdate()
+  +PreRender()
+  +PostRender()
+}
+
+' Systems Group
+package "Systems" <<Rectangle>> {
+  package "Presentation" <<Rectangle>> {
+  class DrawSystem2D {
+    +static OnRender(Scene&)
+  }
+  class DrawSystem3D {
+    +static OnRender(Scene&)
+  }
+}
+
+package "Logic" <<Rectangle>> {
+  class InputSystem {
+    +static OnUpdate(Scene&)
+  }
+  class MovementSystem2D {
+    +static OnUpdate(Scene&)
+  }
+  class MovementSystem3D {
+    +static OnUpdate(Scene&)
+  }
+}
+}
+
+
+
+' Relationships
+Component <|.. CPosition2D
+Component <|.. CPosition3D
+Component <|.. CVelocity2D
+Component <|.. CVelocity3D
+Component <|.. CColor
+Component <|.. CCamera3D
+Component <|.. CTexture2D
+Component <|.. CMesh
+
+System <|.. DrawSystem2D
+System <|.. DrawSystem3D
+System <|.. InputSystem
+System <|.. MovementSystem2D
+System <|.. MovementSystem3D
+
+Scene <|.. GameScene
+
+ComponentPool ..> Component : <<depends>>
+
+ComponentManager o--> "many" ComponentPool
+ActionManager o--> Scene
+SystemManager o--> "many" System
+
+Scene *--> ActionManager
+Scene *--> ComponentManager
+Scene *--> EntityManager
+Scene *--> SystemManager
+GameEngine o--> "many" Scene
+
+ComponentRegistry o--> RegistrarC : <<creates>>
+RegistrarC o--> RegComponents : <<creates>>
+SystemRegistry o--> RegistrarS : <<creates>>
+RegistrarS o--> RegSystems : <<creates>>
+
+Scene o--> RegComponents : <<uses>>
+Scene o--> RegSystems : <<uses>>
+GameEngine o--> RegComponents : <<uses>>
+GameEngine o--> RegSystems : <<uses>>
+
+GameScene o--> Log : <<uses>>
+GameScene o--> CPosition2D : <<uses>>
+GameScene o--> CPosition3D : <<uses>>
+GameScene o--> CCamera3D : <<uses>>
+GameScene o--> CColor : <<uses>>
+GameScene o--> CTexture2D : <<uses>>
+GameScene o--> CMesh : <<uses>>
+
+' Notes
+
+
+@enduml

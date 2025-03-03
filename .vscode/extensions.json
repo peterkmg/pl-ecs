@@ -7,6 +7,6 @@
     "xaver.clang-format",
     "vadimcn.vscode-lldb",
     "EditorConfig.EditorConfig",
-    "matepek.vscode-catch2-test-adapter"
+    "jebbs.plantuml"
   ]
 }

@@ -45,9 +45,6 @@ auto RegisterSystems() {
       .FinishRegistration();
 }
 
-struct A {};
-struct B : A {};
-
 i32_t main() {
   // Configure logger first...
 
