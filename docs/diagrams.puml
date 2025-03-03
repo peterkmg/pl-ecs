@@ -1,15 +1,5 @@
 @startuml promise-land-uml
 
-' Abstract classes and interfaces
-abstract class Component {
-}
-
-abstract class System {
-  +virtual RegisterInterests(SystemManager)
-}
-
-
-
 ' Engine Core Group
 package "Promise Land Engine" <<Rectangle>> {
   abstract class Scene {
@@ -116,172 +106,306 @@ package "Promise Land Engine" <<Rectangle>> {
   }
 
   ' Registry Classes
-class ComponentRegistry {
-  +static BeginRegistration() : Registrar<>
-}
-
-class "ComponentRegistry::Registrar" as RegistrarC {
-  +RegisterComponent<C>() : Registrar<Cs..., C>
-  +FinishRegistration() : RegisteredComponents<Cs...>
-}
-
-class "RegisteredComponents" as RegComponents {
-  +ComponentsTuple : tuple<Cs...>
-}
-
-class SystemRegistry {
-  +static BeginRegistration() : Registrar<>
-}
-
-class "SystemRegistry::Registrar" as RegistrarS {
-  +RegisterSystem<S>() : Registrar<Ss..., S>
-  +FinishRegistration() : RegisteredSystems<Ss...>
-}
-
-class "RegisteredSystems" as RegSystems {
-}
-
-' Other Classes
-class Log {
-  -unique_ptr[Logger] m_logger
-  +static Get() : Log&
-  +Error(string_view)
-  +Warn(string_view)
-  +Info(string_view)
-  +Debug(string_view)
-  +Trace(string_view)
-  +Critical(string_view)
-}
-
-class GameEngine {
-  -map[type_index, shared_ptr[Scene]] m_scenes
-  -shared_ptr[Scene] m_currentScene
-  +static Get() : GameEngine&
-  +AddScene<S, Cs..., Ss...>(RegisteredComponents<Cs...>, RegisteredSystems<Ss...>, u32_t, u32_t)
-  +SwitchScene<S>()
-  +Update()
-  +Render()
-}
-}
-
-' Components Group
-package "Components" <<Rectangle>> {
-  class CPosition2D {
-    +x : f32_t
-    +y : f32_t
+  class ComponentRegistry {
+    +static BeginRegistration() : Registrar<>
   }
 
-  class CPosition3D {
-    +x : f32_t
-    +y : f32_t
-    +z : f32_t
+  class "ComponentRegistry::Registrar" as RegistrarC {
+    +RegisterComponent<C>() : Registrar<Cs..., C>
+    +FinishRegistration() : RegisteredComponents<Cs...>
   }
 
-  class CVelocity2D {
-    +x : f32_t
-    +y : f32_t
+  class "RegisteredComponents" as RegComponents {
+    +ComponentsTuple : tuple<Cs...>
   }
 
-  class CVelocity3D {
-    +x : f32_t
-    +y : f32_t
-    +z : f32_t
+  class SystemRegistry {
+    +static BeginRegistration() : Registrar<>
   }
 
-  class CColor {
-    +r : u8_t
-    +g : u8_t
-    +b : u8_t
-    +a : u8_t
+  class "SystemRegistry::Registrar" as RegistrarS {
+    +RegisterSystem<S>() : Registrar<Ss..., S>
+    +FinishRegistration() : RegisteredSystems<Ss...>
   }
 
-  class CCamera3D {
-    +position : Vector3
-    +target : Vector3
-    +up : Vector3
-    +fovy : f32_t
-    +projection : i32_t
+  class "RegisteredSystems" as RegSystems {
   }
 
-  class CTexture2D {
-    +id : u32_t
-    +width : i32_t
-    +height : i32_t
-    +mipmaps : i32_t
-    +format : i32_t
+  ' Other Classes
+  class Log {
+    -unique_ptr[Logger] m_logger
+    +static Get() : Log&
+    +Error(string_view)
+    +Warn(string_view)
+    +Info(string_view)
+    +Debug(string_view)
+    +Trace(string_view)
+    +Critical(string_view)
   }
 
-  class CMesh {
-    vertexCount : i32_t
-    triangleCount : i32_t
-    vertices : f32_t*
-    texcoords : f32_t*
-    normals : f32_t*
-    tangents : f32_t*
-    colors : u8_t*
-    indices : u16_t*
-    animVertices : f32_t*
-    animNormals : f32_t*
+  class GameEngine {
+    -map[type_index, shared_ptr[Scene]] m_scenes
+    -shared_ptr[Scene] m_currentScene
+    +static Get() : GameEngine&
+    +AddScene<S, Cs..., Ss...>(RegisteredComponents<Cs...>, RegisteredSystems<Ss...>, u32_t, u32_t)
+    +SwitchScene<S>()
+    +Update()
+    +Render()
+  }
+
+  abstract class Component {
+  }
+
+  abstract class System {
+    +virtual RegisterInterests(SystemManager)
   }
 }
 
-' Concrete Scene
-class GameScene {
-  +KeyBindings() : array[Binding]
-  +MouseBindings() : array[Binding]
-  +Initialize()
-  +OnEnter()
-  +OnExit()
-  +PreUpdate()
-  +PostUpdate()
-  +PreRender()
-  +PostRender()
-}
-
-' Systems Group
-package "Systems" <<Rectangle>> {
+package "Promise Land Game" <<Rectangle>> {
   package "Presentation" <<Rectangle>> {
-  class DrawSystem2D {
-    +static OnRender(Scene&)
+    package "Systems" <<Rectangle>> #line.dashed {
+      class DrawSystem2D <<System>> {
+        +static OnRender(Scene&)
+        +static OnAction(Scene&, ActionState&)
+      }
+      class DrawSystem3D <<System>> {
+        +static OnRender(Scene&)
+        +static OnAction(Scene&, ActionState&)
+      }
+    }
+    package "Components" <<Rectangle>> #line.dashed {
+      class CColor <<Component>> {
+        +r : u8_t
+        +g : u8_t
+        +b : u8_t
+        +a : u8_t
+      }
+      class CCamera3D <<Component>> {
+        +position : Vector3
+        +target : Vector3
+        +up : Vector3
+        +fovy : f32_t
+        +projection : i32_t
+      }
+      class CTexture2D <<Component>> {
+        +id : u32_t
+        +width : i32_t
+        +height : i32_t
+        +mipmaps : i32_t
+        +format : i32_t
+      }
+      class CMesh <<Component>> {
+        vertexCount : i32_t
+        triangleCount : i32_t
+        vertices : f32_t*
+        texcoords : f32_t*
+        normals : f32_t*
+        tangents : f32_t*
+        colors : u8_t*
+        indices : u16_t*
+        animVertices : f32_t*
+        animNormals : f32_t*
+      }
+      class CPosition2D <<Component>> {
+        +x : f32_t
+        +y : f32_t
+      }
+      class CButton <<Component>> {
+        +text : string
+      }
+      class CListView <<Component>> {
+        +items : array[u32_t]
+        +selectedItem : size_t
+      }
+    }
   }
-  class DrawSystem3D {
-    +static OnRender(Scene&)
+
+  package "Application" <<Rectangle>> {
+    package "Scenes" <<Rectangle>> #line.dashed {
+      class GameScene <<Scene>> {
+        +KeyBindings() : array[Binding]
+        +MouseBindings() : array[Binding]
+        +Initialize()
+        +OnEnter()
+        +OnExit()
+        +PreUpdate()
+        +PostUpdate()
+        +PreRender()
+        +PostRender()
+      }
+      class MenuScene <<Scene>> {
+        +KeyBindings() : array[Binding]
+        +MouseBindings() : array[Binding]
+        +Initialize()
+        +OnEnter()
+        +OnExit()
+        +PreUpdate()
+        +PostUpdate()
+        +PreRender()
+        +PostRender()
+      }
+      class PauseScene <<Scene>> {
+        +KeyBindings() : array[Binding]
+        +MouseBindings() : array[Binding]
+        +Initialize()
+        +OnEnter()
+        +OnExit()
+        +PreUpdate()
+        +PostUpdate()
+        +PreRender()
+        +PostRender()
+      }
+    }
+    package "Systems" <<Rectangle>> #line.dashed {
+      class InputSystem <<System>> {
+        +static OnUpdate(Scene&)
+      }
+      class SettingsSystem <<System>> {
+        +static OnUpdate(Scene&)
+      }
+      class PauseMenuSystem <<System>> {
+        +static OnUpdate(Scene&)
+      }
+    }
+    package "Components" <<Rectangle>> #line.dashed {
+      class CSettings <<Component>> {
+        +resolution : string
+        +windowMode : string
+        +brightness : u8_t
+      }
+      class CSavedGame <<Component>> {
+        +mode : string
+        +gameTime : u32_t
+        +creationTime : u32_t
+      }
+    }
+  }
+
+  package "Domain" <<Rectangle>> {
+    package "Systems" <<Rectangle>> #line.dashed {
+      class MovementSystem3D <<System>> {
+        +static OnUpdate(Scene&)
+        +static OnAction(Scene&, ActionState&)
+      }
+      class AnimalFeaturesProgressSystem <<System>> {
+        +static OnUpdate(Scene&)
+        +static OnAction(Scene&, ActionState&)
+      }
+      class WinningConditionSystem <<System>> {
+        +static OnUpdate(Scene&)
+      }
+      class TimeSystem <<System>> {
+        +static OnUpdate(Scene&)
+      }
+      class BuildingSystem <<System>> {
+        +static OnUpdate(Scene&)
+        +static OnAction(Scene&, ActionState&)
+      }
+      class PlantingSystem <<System>> {
+        +static OnUpdate(Scene&)
+      }
+      class PoacherSystem <<System>> {
+        +static OnUpdate(Scene&)
+        +static OnAction(Scene&, ActionState&)
+      }
+      class IncomeSystem <<System>> {
+        +static OnAction(Scene&, ActionState&)
+      }
+      class LikenessSystem <<System>> {
+        +static OnAction(Scene&, ActionState&)
+      }
+      class JeepSystem <<System>> {
+        +static OnUpdate(Scene&)
+      }
+    }
+    package "Components" <<Rectangle>> #line.dashed {
+      class CObstacle3D <<Component>> {
+        +takenCoordinates : array[array[u8_t]]
+      }
+      class CPosition3D <<Component>> {
+        +x : f32_t
+        +y : f32_t
+        +z : f32_t
+      }
+      class CVelocity3D <<Component>> {
+        +x : f32_t
+        +y : f32_t
+        +z : f32_t
+      }
+      class CMovementGoal <<Component>> {
+        +path : array[array[u8_t]]
+        +reachedEnd : bool
+      }
+      class CNightVision <<Component>> {
+        +radius : u8_t
+      }
+      class CPlantingProgress <<Component>> {
+        +progress : u8_t
+        +reachedEnd : bool
+      }
+      class CBuilding <<Component>> {
+        +type : string
+        +level : u8_t
+      }
+      class CJeep <<Component>> {
+        +visionRadius : u8_t
+        +level : u8_t
+      }
+      class CBuildingProgress <<Component>> {
+        +progress : string
+        +reachedEnd : bool
+      }
+      class CPlantFeatures <<Component>> {
+        +type : string
+        +isEaten : string
+        +readyToSpreadTime : u32_t
+      }
+      class CAnimalFeatures <<Component>> {
+        +type : string
+        +isPredator : bool
+        +isDead : bool
+        +isSleeping : bool
+        +age : u8_t
+        +hunger : u8_t
+        +thirst : u8_t
+        +tiredness : u8_t
+        +readyToReproduceTime : u32_t
+      }
+      class CAnimalTribe <<Component>> {
+        +tribeId : u8_t
+      }
+      class CHumanGroup <<Component>> {
+        +groupId : u8_t
+      }
+      class CPlayerFeatures <<Component>> {
+        +money : u8_t
+        +likeness : u8_t
+        +animalCount : u8_t
+        +workersCount : u8_t
+        +plantersCount : u8_t
+        +lost : bool
+        +won : bool
+      }
+      class CTime <<Component>> {
+        +current : u32_t
+        +isNight : bool
+        +isPaused : bool
+      }
+      class CPoacherFeatures <<Component>> {
+        +huntingAnimalTypes : array[string]
+        +isCaught : bool
+      }
+      class CRoadFeatures <<Component>> {
+        +speedIncrease : u8_t
+      }
+      class CGameFeatures <<Component>> {
+        +mode : string
+      }
+    }
   }
 }
-
-package "Logic" <<Rectangle>> {
-  class InputSystem {
-    +static OnUpdate(Scene&)
-  }
-  class MovementSystem2D {
-    +static OnUpdate(Scene&)
-  }
-  class MovementSystem3D {
-    +static OnUpdate(Scene&)
-  }
-}
-}
-
-
 
 ' Relationships
-Component <|.. CPosition2D
-Component <|.. CPosition3D
-Component <|.. CVelocity2D
-Component <|.. CVelocity3D
-Component <|.. CColor
-Component <|.. CCamera3D
-Component <|.. CTexture2D
-Component <|.. CMesh
-
-System <|.. DrawSystem2D
-System <|.. DrawSystem3D
-System <|.. InputSystem
-System <|.. MovementSystem2D
-System <|.. MovementSystem3D
-
-Scene <|.. GameScene
-
 ComponentPool ..> Component : <<depends>>
 
 ComponentManager o--> "many" ComponentPool
@@ -304,13 +428,6 @@ Scene o--> RegSystems : <<uses>>
 GameEngine o--> RegComponents : <<uses>>
 GameEngine o--> RegSystems : <<uses>>
 
-GameScene o--> Log : <<uses>>
-GameScene o--> CPosition2D : <<uses>>
-GameScene o--> CPosition3D : <<uses>>
-GameScene o--> CCamera3D : <<uses>>
-GameScene o--> CColor : <<uses>>
-GameScene o--> CTexture2D : <<uses>>
-GameScene o--> CMesh : <<uses>>
 
 ' Notes
 
