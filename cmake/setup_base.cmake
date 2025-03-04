@@ -12,8 +12,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 
 # set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
-
-# set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
+set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
 set(CMAKE_INSTALL_PREFIX ${CMAKE_BINARY_DIR}/package)
 
 macro(add_ut tar deps)
@@ -23,8 +22,9 @@ macro(add_ut tar deps)
   add_executable(${tar}Test "test/main.cpp" ${test_headers} ${test_sources})
   target_precompile_headers(${tar}Test PRIVATE PCH.h)
   target_compile_definitions(${tar}Test PRIVATE BOOST_UT_DISABLE_MODULE)
-  target_link_libraries(${tar}Test PUBLIC ${tar} ${deps})
+  target_link_libraries(${tar}Test PRIVATE ${tar} ${deps})
   target_compile_features(${tar}Test PRIVATE cxx_std_20)
+  target_include_directories(${tar}Test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
   add_test(NAME ${tar}Test COMMAND ${tar}Test)
 endmacro()

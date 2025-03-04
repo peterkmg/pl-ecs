@@ -1,5 +1,4 @@
 @startuml promise-land-uml
-left to right direction
 ' Engine Core Group
 package "Promise Land Engine" as PLE <<Rectangle>> {
   abstract class Scene {
@@ -186,7 +185,8 @@ GameEngine o--> RegComponents : <<uses>>
 GameEngine o--> RegSystems : <<uses>>
 
 
-
+newpage
+left to right direction
 ' abstract class System {
 '   +virtual RegisterInterests(SystemManager)
 ' }
@@ -320,6 +320,9 @@ package "Promise Land Game" as PLG <<Rectangle>> {
         +PreRender()
         +PostRender()
       }
+
+      GameScene -[hidden]- MenuScene
+      MenuScene -[hidden]- PauseScene
     }
     package "Systems" <<Rectangle>> #line.dashed {
       class InputSystem <<System>> {
@@ -334,7 +337,11 @@ package "Promise Land Game" as PLG <<Rectangle>> {
         +RegisterInterests(SystemManager)
         +static OnUpdate(Scene)
       }
+
+      InputSystem -[hidden]- SettingsSystem
+      SettingsSystem -[hidden]- PauseMenuSystem
     }
+
     package "Components" <<Rectangle>> #line.dashed {
       class CSettings <<Component>> {
         +resolution : string
@@ -346,6 +353,8 @@ package "Promise Land Game" as PLG <<Rectangle>> {
         +gameTime : u32_t
         +creationTime : u32_t
       }
+
+      CSettings -[hidden]- CSavedGame
     }
   }
 
@@ -395,6 +404,16 @@ package "Promise Land Game" as PLG <<Rectangle>> {
         +RegisterInterests(SystemManager)
         +static OnUpdate(Scene)
       }
+
+      MovementSystem3D -[hidden]- AnimalFeaturesProgressSystem
+      AnimalFeaturesProgressSystem -[hidden]- WinningConditionSystem
+
+      TimeSystem -[hidden]- BuildingSystem
+      BuildingSystem -[hidden]- PlantingSystem
+
+      PoacherSystem -[hidden]- IncomeSystem
+      IncomeSystem -[hidden]- LikenessSystem
+
     }
 
     package "Components" <<Rectangle>> #line.dashed {
@@ -476,6 +495,7 @@ package "Promise Land Game" as PLG <<Rectangle>> {
       class CGameFeatures <<Component>> {
         +mode : string
       }
+
     }
   }
 }

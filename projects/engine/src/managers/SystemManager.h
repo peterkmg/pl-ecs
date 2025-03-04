@@ -46,11 +46,11 @@ class SystemManager {
   SystemManager& operator=(SystemManager&&)      = delete;
   ~SystemManager()                               = default;
 
-  EAPI void ExecuteUpdateSystems();
-  EAPI void ExecuteRenderSystems();
+  void ExecuteUpdateSystems();
+  void ExecuteRenderSystems();
 
-  EAPI void RegisterForUpdate(void (*a_updateCallback)(Scene&));
-  EAPI void RegisterForRender(void (*a_renderCallback)(Scene&));
-  EAPI void RegisterForAction(std::string_view a_action, void (*a_callback)(Scene&, ActionState));
+  void RegisterForUpdate(void (*a_updateCallback)(Scene&));
+  void RegisterForRender(void (*a_renderCallback)(Scene&));
+  void RegisterForAction(std::string_view a_action, void (*a_callback)(Scene&, ActionState));
   // void RegisterForEvent(std::string_view a_event, std::function<void()>&& a_callback);
 };
