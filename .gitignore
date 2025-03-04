@@ -5,6 +5,8 @@ out
 .vs
 logs
 .vs
+reports
+docs/diagrams
 CMakeSettings.json
 
 # Prerequisites
