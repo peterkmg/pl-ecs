@@ -6,8 +6,6 @@
 #include <raylib.h>
 #include <util/Logger.h>
 
-#include <execution>
-
 #include "Components.h"
 
 class DrawSystem2D : public System {

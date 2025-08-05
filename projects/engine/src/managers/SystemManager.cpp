@@ -1,7 +1,6 @@
 #include "SystemManager.h"
 
 #include <algorithm>
-#include <functional>
 #include <string_view>
 #include <vector>
 

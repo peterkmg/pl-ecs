@@ -5,6 +5,7 @@
 #include "Components.h"
 #include "scenes/GameScene.h"
 #include "systems/BunnySystem.h"
+#include "systems/ClearSystem.h"
 #include "systems/DrawSystem.h"
 #include "systems/InputSystem.h"
 #include "systems/MovementSystem.h"
@@ -14,7 +15,7 @@ constexpr i16_t INIT_WIDTH  = 1280;
 constexpr i16_t INIT_HEIGHT = 720;
 // constexpr i16_t INIT_FPS_LIMIT = 60;
 
-constexpr const char* TITLE = "Promise Land";
+constexpr const char* TITLE = "PLGame";
 // constexpr const char* LOG_NAME    = "pl-log";
 // constexpr const char* LOG_FILE    = "logs/pl.log";
 // constexpr const char* LOG_PATTERN = "[%H:%M:%S %z] [%^%l%$] [thread %t] %v";
@@ -40,14 +41,13 @@ auto RegisterSystems() {
       .RegisterSystem<MovementSystem2D>()
       // .RegisterSystem<MovementSystem3D>()
       .RegisterSystem<BunnySystem>()
+      .RegisterSystem<ClearSystem>()
       .RegisterSystem<DrawSystem2D>()  // Last for rendering
       // .RegisterSystem<DrawSystem3D>()  // Last for rendering
       .FinishRegistration();
 }
 
 i32_t main() {
-  // Configure logger first...
-
   auto& engine = GameEngine::Get();
 
   engine.AddScene<GameScene>(RegisterComponents(), RegisterSystems(), 5000, 10000);

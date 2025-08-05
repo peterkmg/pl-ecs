@@ -15,7 +15,8 @@ class GameScene : public Scene {
         {KEY_W,  "PLAYER_MOVE_FORWARD"},
         {KEY_S, "PLAYER_MOVE_BACKWARD"},
         {KEY_A,     "PLAYER_MOVE_LEFT"},
-        {KEY_D,    "PLAYER_MOVE_RIGHT"}
+        {KEY_D,    "PLAYER_MOVE_RIGHT"},
+        {KEY_C,       "CLEAR_ENTITIES"}
     };
 
     return bindings;
@@ -32,6 +33,15 @@ class GameScene : public Scene {
 
   void Initialize() override {
     Log::Get().Info("GameScene::Initialize");
+
+    // Create a simple test entity to verify rendering works
+    auto tex = LoadTexture("resources/wabbit_alpha.png");
+    m_entities.CreateEntity(CTexture2D(tex), CPosition2D({{100.0f, 100.0f}}), CVelocity2D({{2.0f, 1.5f}}),
+                            CColor(WHITE));
+
+    Log::Get().Info("Created test bunny entity - you should see one bouncing bunny");
+    Log::Get().Info("Click left mouse to spawn 5000 more bunnies!");
+    Log::Get().Info("Press 'C' to clear all entities (tests memory cleanup)");
 
     // CCamera3D cam({
     //     .position   = Vector3{0.0F, 10.0F, 10.0F},

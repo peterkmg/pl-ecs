@@ -107,4 +107,11 @@ class ComponentManager {
   void DetachComponents(size_t a_entityId) {
     (DetachComponent<C>(a_entityId), ...);
   }
+
+  void RemoveAllComponents(size_t a_entityId) {
+    for (auto& [typeIndex, pool] : m_storageMap) {
+      if (!pool.HasComponent(a_entityId)) { continue; }
+      pool.DetachComponentTypeErased(a_entityId);
+    }
+  }
 };

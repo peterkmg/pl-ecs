@@ -135,15 +135,17 @@ class EntityManager {
     return iter != m_labelToIdMap.end() && m_active[iter->second] == 1;
   }
 
-  // TODO(pk): This has to remove entity's components as well
   void DestroyEntity(size_t a_entityId) {
+    // remove all components first
+    m_components.RemoveAllComponents(a_entityId);
+
+    // clean up entity labels
     if (m_idToLabelMap.contains(a_entityId)) {
       m_labelToIdMap.erase(m_idToLabelMap[a_entityId]);
       m_idToLabelMap.erase(a_entityId);
     }
 
     m_active[a_entityId] = 0;
-
     m_destroyQueue.push(a_entityId);
   }
 

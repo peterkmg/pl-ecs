@@ -2,6 +2,7 @@
 
 #include <Scene.h>
 #include <ecs/System.h>
+#include <fmt/core.h>
 #include <raylib.h>
 
 #include "Components.h"
@@ -29,5 +30,7 @@ class BunnySystem : public System {
           CColor({{static_cast<u8_t>(GetRandomValue(50, 240)), static_cast<u8_t>(GetRandomValue(50, 240)),
                    static_cast<u8_t>(GetRandomValue(50, 240)), 255}}));
     }
+
+    Log::Get().Info(fmt::format("Created 5000 bunnies, max entity ID: {}", a_scene.Entities().GetMaxId()));
   }
 };

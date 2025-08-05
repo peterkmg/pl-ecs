@@ -1,5 +1,6 @@
 #pragma once
 #include <cstddef>
+#include <cstring>  // for memmove
 #include <optional>
 #include <vector>
 
@@ -18,6 +19,7 @@ class ComponentPool {
   std::vector<std::optional<size_t>> m_sparse;           // entity id -> dense index
   std::vector<size_t>                m_reverse;          // dense index -> entity ID
   void (*m_destroy)(void*);                              // destructor function pointer for component cleanup
+  void (*m_moveConstruct)(void*, void*);                 // move constructor function pointer
   // can use std::function<void(void*)> instead, but it has larger (possibly even heap) footprint
 
  public:
@@ -36,9 +38,11 @@ class ComponentPool {
         m_dense(std::move(other.m_dense)),
         m_sparse(std::move(other.m_sparse)),
         m_reverse(std::move(other.m_reverse)),
-        m_destroy(other.m_destroy) {
+        m_destroy(other.m_destroy),
+        m_moveConstruct(other.m_moveConstruct) {
     other.m_nextIndex = 0;
     other.m_destroy   = nullptr;
+    other.m_moveConstruct = nullptr;
   }
 
   template <DerivedComponent C>
@@ -47,7 +51,10 @@ class ComponentPool {
         m_denseIncrement(a_resizeIncrement * m_componentSize),
         m_sparseIncrement(a_resizeIncrement),
         m_sparse(a_initialCapacity, std::nullopt),
-        m_destroy([](void* ptr) { static_cast<C*>(ptr)->~C(); }) {
+        m_destroy([](void* ptr) { static_cast<C*>(ptr)->~C(); }),
+        m_moveConstruct([](void* dst, void* src) {
+          new (dst) C(std::move(*static_cast<C*>(src)));
+        }) {
     // allocate enough space for initial capacity
     m_dense.reserve(m_componentSize * a_initialCapacity);
     m_reverse.reserve(a_initialCapacity);
@@ -191,5 +198,42 @@ class ComponentPool {
     // NOLINTNEXTLINE (cppcoreguidelines-pro-bounds-pointer-arithmetic)
     return *reinterpret_cast<C*>(self.m_dense.data() +
                                  (self.m_sparse[a_entityId].value() * self.m_componentSize));
+  }
+
+  // Type-erased component removal for entity destruction
+  void DetachComponentTypeErased(size_t a_entityId) {
+    if (!HasComponent(a_entityId)) { return; }
+
+    size_t idx     = m_sparse[a_entityId].value();
+    size_t idxLast = m_nextIndex - 1;
+
+    // check if we are removing the last component
+    if (idx != idxLast) {
+      // destroy the component we are removing
+      // NOLINTNEXTLINE (cppcoreguidelines-pro-bounds-pointer-arithmetic)
+      m_destroy(m_dense.data() + (idx * m_componentSize));
+
+      // move-construct last component into idx's slot
+      // NOLINTBEGIN (cppcoreguidelines-pro-bounds-pointer-arithmetic)
+      m_moveConstruct(m_dense.data() + (idx * m_componentSize),
+                      m_dense.data() + (idxLast * m_componentSize));
+
+      // destroy the moved-from last component
+      m_destroy(m_dense.data() + (idxLast * m_componentSize));
+      // NOLINTEND (cppcoreguidelines-pro-bounds-pointer-arithmetic)
+
+      // update sparse index using reverse mapping
+      size_t idLast    = m_reverse[idxLast];
+      m_sparse[idLast] = idx;
+      m_reverse[idx]   = idLast;
+    } else {
+      // NOLINTNEXTLINE (cppcoreguidelines-pro-bounds-pointer-arithmetic)
+      m_destroy(m_dense.data() + (idx * m_componentSize));
+    }
+
+    m_dense.resize(m_dense.size() - m_componentSize);
+    m_reverse.pop_back();
+    m_nextIndex--;
+    m_sparse[a_entityId] = std::nullopt;
   }
 };
