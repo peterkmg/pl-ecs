@@ -1,5 +1,5 @@
 {
-  "name": "promise-land",
+  "name": "pl-ecs",
   "version-string": "1.0.0",
   "dependencies": ["raylib", "fmt", "spdlog", "bext-ut", "unordered-dense"]
 }
