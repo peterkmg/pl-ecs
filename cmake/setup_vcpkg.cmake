@@ -1,4 +1,4 @@
-option(USE_SYSTEM_VCPKG "Use system vcpkg" OFF)
+option(USE_SYSTEM_VCPKG "Use system vcpkg" ON)
 
 if(USE_SYSTEM_VCPKG)
   set_from_environment(VCPKG_ROOT)
