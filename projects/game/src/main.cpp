@@ -13,7 +13,6 @@
 // TODO(pk): Move to config
 constexpr i16_t INIT_WIDTH  = 1280;
 constexpr i16_t INIT_HEIGHT = 720;
-// constexpr i16_t INIT_FPS_LIMIT = 60;
 
 constexpr const char* TITLE = "PLGame";
 // constexpr const char* LOG_NAME    = "pl-log";
@@ -42,8 +41,8 @@ auto RegisterSystems() {
       // .RegisterSystem<MovementSystem3D>()
       .RegisterSystem<BunnySystem>()
       .RegisterSystem<ClearSystem>()
-      .RegisterSystem<DrawSystem2D>()  // Last for rendering
-      // .RegisterSystem<DrawSystem3D>()  // Last for rendering
+      .RegisterSystem<DrawSystem2D>()
+      // .RegisterSystem<DrawSystem3D>()
       .FinishRegistration();
 }
 
@@ -53,7 +52,6 @@ i32_t main() {
   engine.AddScene<GameScene>(RegisterComponents(), RegisterSystems(), 5000, 10000);
 
   InitWindow(INIT_WIDTH, INIT_HEIGHT, TITLE);
-  // SetTargetFPS(INIT_FPS_LIMIT);
 
   // switch to first scene
   engine.SwitchScene<GameScene>();

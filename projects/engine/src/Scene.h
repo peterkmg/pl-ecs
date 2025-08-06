@@ -5,6 +5,7 @@
 #include <string_view>
 
 #include "ecs/Component.h"
+#include "ecs/ComponentQuery.h"
 #include "ecs/Registry.h"
 #include "managers/ActionManager.h"
 #include "managers/ComponentManager.h"
@@ -44,6 +45,11 @@ class Scene {
 
   [[nodiscard]] virtual std::span<Binding> KeyBindings() const { return {}; }
   [[nodiscard]] virtual std::span<Binding> MouseBindings() const { return {}; }
+
+  template <DerivedComponent... Cs>
+  [[nodiscard]] ComponentQuery<Cs...> Query() {
+    return {m_entities, m_components};
+  }
 
   virtual void Initialize() {}
 

@@ -13,7 +13,7 @@ class System {
   virtual ~System()                = default;
   System()                         = default;
 
-  virtual void RegisterInterests(SystemManager& /*unused*/) = 0;
+  virtual void RegisterInterests(SystemManager&) = 0;
 };
 
 template <typename S>

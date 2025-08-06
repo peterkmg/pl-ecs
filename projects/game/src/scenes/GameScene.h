@@ -36,8 +36,11 @@ class GameScene : public Scene {
 
     // Create a simple test entity to verify rendering works
     auto tex = LoadTexture("resources/wabbit_alpha.png");
-    m_entities.CreateEntity(CTexture2D(tex), CPosition2D({{100.0f, 100.0f}}), CVelocity2D({{2.0f, 1.5f}}),
-                            CColor(WHITE));
+    m_entities.CreateEntity(CTexture2D(tex),
+                            CPosition2D({
+                                {.x = 100.0F, .y = 100.0F}
+    }),
+                            CVelocity2D({{.x = 2.0F, .y = 1.5F}}), CColor(WHITE));
 
     Log::Get().Info("Created test bunny entity - you should see one bouncing bunny");
     Log::Get().Info("Click left mouse to spawn 5000 more bunnies!");

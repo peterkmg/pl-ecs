@@ -1,6 +1,5 @@
 #pragma once
 #include <cstddef>
-#include <cstring>  // for memmove
 #include <optional>
 #include <vector>
 
@@ -28,8 +27,7 @@ class ComponentPool {
   ComponentPool& operator=(ComponentPool&&)      = delete;
 
   // Storage's vector requires pool to be movable, and we can't use array or tuple there
-  // so we define the move constructor, but it isn't suppose to ever trigger
-  // if needed this can be made
+  // so we define the move constructor, but it isn't supposed to ever trigger
   ComponentPool(ComponentPool&& other) noexcept
       : m_componentSize(other.m_componentSize),
         m_denseIncrement(other.m_denseIncrement),
@@ -40,8 +38,8 @@ class ComponentPool {
         m_reverse(std::move(other.m_reverse)),
         m_destroy(other.m_destroy),
         m_moveConstruct(other.m_moveConstruct) {
-    other.m_nextIndex = 0;
-    other.m_destroy   = nullptr;
+    other.m_nextIndex     = 0;
+    other.m_destroy       = nullptr;
     other.m_moveConstruct = nullptr;
   }
 
@@ -52,9 +50,7 @@ class ComponentPool {
         m_sparseIncrement(a_resizeIncrement),
         m_sparse(a_initialCapacity, std::nullopt),
         m_destroy([](void* ptr) { static_cast<C*>(ptr)->~C(); }),
-        m_moveConstruct([](void* dst, void* src) {
-          new (dst) C(std::move(*static_cast<C*>(src)));
-        }) {
+        m_moveConstruct([](void* dst, void* src) { new (dst) C(std::move(*static_cast<C*>(src))); }) {
     // allocate enough space for initial capacity
     m_dense.reserve(m_componentSize * a_initialCapacity);
     m_reverse.reserve(a_initialCapacity);
@@ -209,14 +205,12 @@ class ComponentPool {
 
     // check if we are removing the last component
     if (idx != idxLast) {
+      // NOLINTBEGIN (cppcoreguidelines-pro-bounds-pointer-arithmetic)
       // destroy the component we are removing
-      // NOLINTNEXTLINE (cppcoreguidelines-pro-bounds-pointer-arithmetic)
       m_destroy(m_dense.data() + (idx * m_componentSize));
 
       // move-construct last component into idx's slot
-      // NOLINTBEGIN (cppcoreguidelines-pro-bounds-pointer-arithmetic)
-      m_moveConstruct(m_dense.data() + (idx * m_componentSize),
-                      m_dense.data() + (idxLast * m_componentSize));
+      m_moveConstruct(m_dense.data() + (idx * m_componentSize), m_dense.data() + (idxLast * m_componentSize));
 
       // destroy the moved-from last component
       m_destroy(m_dense.data() + (idxLast * m_componentSize));

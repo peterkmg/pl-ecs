@@ -6,8 +6,6 @@
 #include <raylib.h>
 #include <util/Logger.h>
 
-#include "Components.h"
-
 class DrawSystem2D : public System {
  public:
   void RegisterInterests(SystemManager& a_systemManager) override {
@@ -15,17 +13,8 @@ class DrawSystem2D : public System {
   }
 
   static void OnRender(Scene& a_scene) {
-    for (auto entity : a_scene.Entities().GetActiveEntities()) {
-      if (!a_scene.Components().HasComponents<CPosition2D, CTexture2D, CColor>(entity)) { continue; }
-
-      auto& pos = a_scene.Components().GetComponent<CPosition2D>(entity);
-      auto& tex = a_scene.Components().GetComponent<CTexture2D>(entity);
-      auto& col = a_scene.Components().GetComponent<CColor>(entity);
-
-      DrawTexture(tex, pos.x, pos.y, col);
-    }
-
-    // Log::Get().Trace("RenderSystem::OnUpdate");
+    a_scene.Query<CPosition2D, CTexture2D, CColor>().ForEachSequential(
+        [](size_t /*entity*/, auto& pos, auto& tex, auto& col) { DrawTexture(tex, pos.x, pos.y, col); });
   }
 };
 
@@ -43,17 +32,11 @@ class DrawSystem3D : public System {
 
     BeginMode3D(camera);
 
-    for (auto entity : a_scene.Entities().GetActiveEntities()) {
-      if (!a_scene.Components().HasComponents<CPosition3D, CMesh, CColor>(entity)) { continue; }
-
-      auto& pos  = a_scene.Components().GetComponent<CPosition3D>(entity);
-      auto& mesh = a_scene.Components().GetComponent<CMesh>(entity);
-      // auto& color = a_scene.Components().GetComponent<CColor>(entity);
-
-      DrawMesh(mesh, LoadMaterialDefault(), MatrixTranslate(pos.x, pos.y, pos.z));
-    }
+    a_scene.Query<CPosition3D, CMesh, CColor>().ForEachSequential(
+        [](size_t /*entity*/, auto& pos, auto& mesh, auto& /*color*/) {
+          DrawMesh(mesh, LoadMaterialDefault(), MatrixTranslate(pos.x, pos.y, pos.z));
+        });
 
     EndMode3D();
-    // Log::Get().Trace("RenderSystem::OnUpdate");
   }
 };

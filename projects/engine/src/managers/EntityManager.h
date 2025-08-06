@@ -53,6 +53,7 @@ class EntityManager {
   EntityManager& operator=(const EntityManager&) = delete;
   EntityManager& operator=(EntityManager&&)      = delete;
   ~EntityManager()                               = default;
+
   EntityManager(ComponentManager& a_storage, size_t a_initialCapacity, size_t a_resizeIncrement)
       : m_components(a_storage), m_resizeIncrement(a_resizeIncrement), m_active(a_initialCapacity, 0) {}
 
@@ -61,13 +62,6 @@ class EntityManager {
   [[nodiscard]] auto GetActiveEntities() const {
     return std::views::iota(0ULL, m_active.size()) |
            std::views::filter([this](size_t idx) { return m_active[idx] == 1; });
-  }
-
-  template <DerivedComponent... C>
-  [[nodiscard]] auto GetActiveWithComponents() const {
-    return std::views::iota(0ULL, m_active.size()) | std::views::filter([this](size_t idx) {
-             return m_active[idx] && m_components.HasComponents<C...>(idx);
-           });
   }
 
   void ManageEntityFlow() {
@@ -150,4 +144,6 @@ class EntityManager {
   }
 
   [[nodiscard]] size_t GetMaxId() const { return m_maxId; }
+
+  [[nodiscard]] const std::vector<i32_t>& GetActiveEntitiesVector() const { return m_active; }
 };

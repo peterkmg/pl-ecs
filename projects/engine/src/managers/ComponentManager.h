@@ -10,7 +10,6 @@
 #include "util/Logger.h"
 
 class ComponentManager {
-  // TODO(pk): Hopefully custom hash works, needs testing, otherwise fallback to map<size_t, ComponentPool>
   struct typeid_hash {
     size_t operator()(std::type_index const& a_ti) const noexcept { return a_ti.hash_code(); }
   };
@@ -113,5 +112,11 @@ class ComponentManager {
       if (!pool.HasComponent(a_entityId)) { continue; }
       pool.DetachComponentTypeErased(a_entityId);
     }
+  }
+
+  template <DerivedComponent C>
+  ComponentPool& GetPool() {
+    auto iter = m_storageMap.find(typeid(C));
+    return iter->second;  // Assumes component type exists
   }
 };
