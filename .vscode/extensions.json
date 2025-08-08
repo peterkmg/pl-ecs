@@ -1,12 +1,10 @@
 {
   "recommendations": [
     "ms-vscode.cmake-tools",
-    "josetr.cmake-language-support-vscode",
     "ms-vscode.cpptools-extension-pack",
     "llvm-vs-code-extensions.vscode-clangd",
     "xaver.clang-format",
     "vadimcn.vscode-lldb",
-    "EditorConfig.EditorConfig",
-    "jebbs.plantuml"
+    "EditorConfig.EditorConfig"
   ]
 }
