@@ -42,7 +42,7 @@ AllowShortLoopsOnASingleLine: true
 
 BitFieldColonSpacing: Both
 
-ColumnLimit: 110
+ColumnLimit: 100
 
 SortIncludes: true
 SortUsingDeclarations: true

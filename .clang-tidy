@@ -1,6 +1,11 @@
 ---
-Checks: "bugprone-*, cert-*, clang-diagnostic-*,clang-analyzer-*, cppcoreguidelines-*, google-*, llvm-*, misc-*, modernize-*, performance-*, readability-*, -google-runtime-int, -modernize-use-trailing-return-type, -bugprone-easily-swappable-parameters, -misc-use-anonymous-namespace, -misc-use-internal-linkage, -cppcoreguidelines-avoid-magic-numbers, -readability-magic-numbers"
-WarningsAsErrors: ""
+Checks:
+  'bugprone-*, cert-*, clang-diagnostic-*,clang-analyzer-*, cppcoreguidelines-*, google-*, llvm-*,
+  misc-*, modernize-*, performance-*, readability-*, -google-runtime-int,
+  -modernize-use-trailing-return-type, -bugprone-easily-swappable-parameters,
+  -misc-use-anonymous-namespace, -misc-use-internal-linkage, -cppcoreguidelines-avoid-magic-numbers,
+  -readability-magic-numbers, -modernize-use-std-print'
+WarningsAsErrors: ''
 HeaderFileExtensions:
   - h
   - hh
@@ -11,8 +16,8 @@ ImplementationFileExtensions:
   - cc
   - cpp
   - cxx
-HeaderFilterRegex: ""
-ExcludeHeaderFilterRegex: ""
+HeaderFilterRegex: ''
+ExcludeHeaderFilterRegex: ''
 FormatStyle: google
 CheckOptions:
   - key: cppcoreguidelines-avoid-c-arrays.AllowStringArrays
