@@ -1,10 +1,12 @@
 #pragma once
 
 #include <tuple>
+#include <typeindex>
 
 template <typename T, template <typename...> class Template>
-concept IsInstantiationOf =
-    requires { []<typename... Args>(const Template<Args...>&) { return true; }(std::declval<T>()); };
+concept IsInstantiationOf = requires {
+  []<typename... Args>(const Template<Args...>&) { return true; }(std::declval<T>());
+};
 
 // ----- Tuples -----
 
@@ -25,7 +27,8 @@ concept RTupleIsSubsetOfLTuple = []<std::size_t... I>(std::index_sequence<I...>)
 }(std::make_index_sequence<std::tuple_size_v<R>>());
 
 // template <typename... C, typename... S>
-// concept RTypeListIsSubsetOfLTypeList = RTupleIsSubsetOfLTuple<std::tuple<C...>, std::tuple<S...>>;
+// concept RTypeListIsSubsetOfLTypeList = RTupleIsSubsetOfLTuple<std::tuple<C...>,
+// std::tuple<S...>>;
 
 // might be useful - https://nolte.dev/jekyll/update/2019/06/06/fun-with-tuples.html
 
@@ -46,3 +49,7 @@ inline constexpr auto tag = tag_t<T>{};
 
 template <typename... T>
 inline constexpr auto tag_list = tag_list_t<T...>{};
+
+struct typeid_hash {
+  size_t operator()(std::type_index const& a_ti) const noexcept { return a_ti.hash_code(); }
+};

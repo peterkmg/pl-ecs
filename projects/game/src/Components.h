@@ -1,5 +1,5 @@
 #pragma once
-#include <ecs/Component.h>
+#include <Component.h>
 #include <raylib.h>
 
 struct CPosition2D : Vector2, Component {};

@@ -1,8 +1,6 @@
 #pragma once
-#include <concepts>
-#include <tuple>
 
-#include "util/GeneralConcepts.h"
+#include "util/Concepts.h"
 
 struct Component {};
 
@@ -19,3 +17,10 @@ concept TupleWithDerivedComponents = []<std::size_t... I>(std::index_sequence<I.
 
 template <typename T>
 concept NonEmptyTupleWithDerivedComponents = NonEmptyTuple<T> && TupleWithDerivedComponents<T>;
+
+// used for error handling, should never be called ideally
+template <DerivedComponent C>
+C& MakeDummyComponent() {
+  static C dummy;
+  return dummy;
+}

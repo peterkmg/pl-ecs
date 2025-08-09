@@ -1,34 +1,63 @@
 #pragma once
 
-#include <raylib.h>
+#include <utility>
 
-#include <string_view>
+#include "World.h"
 
-#include "ecs/Component.h"
-#include "ecs/ComponentQuery.h"
-#include "ecs/Registry.h"
-#include "managers/ActionManager.h"
-#include "managers/ComponentManager.h"
-#include "managers/EntityManager.h"
-#include "managers/SystemManager.h"
-
-constexpr u32_t kDefaultCapacity  = 50;  // Default storage capacity (number of entities)
-constexpr u32_t kDefaultIncrement = 25;  // Default storage resize increment
+class Engine;
 
 class Scene {
-  bool m_isInitialized{};
+  friend Engine;
 
- protected:
-  // NOLINTBEGIN (misc-non-private-member-variables-in-classes)
-  ActionManager    m_actions;
-  ComponentManager m_components;
-  EntityManager    m_entities;
-  SystemManager    m_systems;
-  // NOLINTEND (misc-non-private-member-variables-in-classes)
+  std::vector<World> m_worlds;
 
-  using Binding = const std::pair<const i32_t, const std::string_view>;
+  size_t m_nextWorldId   = 0;
+  size_t m_activeWorldId = 0;
+  size_t m_worldCount    = 0;
+
+  bool m_isInitialized      = false;
+  bool m_isWorldInitialized = false;  // should change this logic somehow
+
+  void ExecuteFlow(this auto&& self) {
+    if (!self.m_isInitialized || !self.m_isWorldInitialized) { return; }
+
+    auto& world = self.m_worlds[self.m_activeWorldId];
+
+    self.PreUpdate();
+
+    for (auto& callback : world.m_systemCallbacks[static_cast<size_t>(RunPhase::PRE_UPDATE)]) {
+      callback(world);
+    }
+
+    for (auto& callback : world.m_systemCallbacks[static_cast<size_t>(RunPhase::UPDATE)]) {
+      callback(world);
+    }
+
+    for (auto& callback : world.m_systemCallbacks[static_cast<size_t>(RunPhase::POST_UPDATE)]) {
+      callback(world);
+    }
+
+    self.PostUpdate();
+
+    self.PreRender();
+
+    for (auto& callback : world.m_systemCallbacks[static_cast<size_t>(RunPhase::PRE_RENDER)]) {
+      callback(world);
+    }
+
+    for (auto& callback : world.m_systemCallbacks[static_cast<size_t>(RunPhase::RENDER)]) {
+      callback(world);
+    }
+
+    for (auto& callback : world.m_systemCallbacks[static_cast<size_t>(RunPhase::POST_RENDER)]) {
+      callback(world);
+    }
+
+    self.PostRender();
+  }
 
  public:
+  Scene()                        = default;
   Scene(const Scene&)            = delete;
   Scene(Scene&&)                 = delete;
   Scene& operator=(const Scene&) = delete;
@@ -36,53 +65,44 @@ class Scene {
   virtual ~Scene()               = default;
 
   template <DerivedComponent... Cs, DerivedSystem... Ss>
-  explicit Scene(RegisteredComponents<Cs...> /*unused*/, RegisteredSystems<Ss...> /*unused*/,
-                 u32_t a_initialCapacity = kDefaultCapacity, u32_t a_resizeIncrement = kDefaultIncrement)
-      : m_actions(*this),
-        m_components(tag_list<Cs...>, a_initialCapacity, a_resizeIncrement),
-        m_entities(m_components, a_initialCapacity, a_resizeIncrement),
-        m_systems(tag_list<Ss...>, *this) {}
+  [[maybe_unused]] size_t CreateWorld(RegisteredComponents<Cs...>&& a_rc,
+                                      RegisteredSystems<Ss...>&&    a_rs,
+                                      size_t                        a_initialCapacity = 1000,
+                                      size_t                        a_resizeIncrement = 1000) {
+    Log::Trace("Creating World");
 
-  [[nodiscard]] virtual std::span<Binding> KeyBindings() const { return {}; }
-  [[nodiscard]] virtual std::span<Binding> MouseBindings() const { return {}; }
+    auto& world = m_worlds.emplace_back(a_initialCapacity, a_resizeIncrement);
+    Log::Trace("World instantiated");
 
-  template <DerivedComponent... Cs>
-  [[nodiscard]] ComponentQuery<Cs...> Query() {
-    return {m_entities, m_components};
+    world.ConfigureComponents(std::move(a_rc), a_initialCapacity, a_resizeIncrement);
+    world.ConfigureSystems(std::move(a_rs));
+
+    Log::Trace("World emplaced");
+
+    m_worldCount++;
+    m_isWorldInitialized = true;
+    return m_nextWorldId++;
   }
 
-  virtual void Initialize() {}
+  // World& GetActiveWorld() { return m_worlds[m_activeWorldId]; }
 
-  virtual void OnEnter() {};
-  virtual void OnExit() {};
+  [[nodiscard]] size_t GetActiveWorldId() const { return m_activeWorldId; }
+  [[nodiscard]] size_t GetWorldCount() const { return m_worldCount; }
+
+  void ChangeActiveWorld(size_t a_worldId) { m_activeWorldId = a_worldId; }
+
+  World& GetActiveWorld() { return m_worlds[m_activeWorldId]; }
+
+  virtual void Initialize() {}
+  virtual void OnConstruction() {}
+  virtual void OnDestruction() {}
+  virtual void OnEnter() {}
+  virtual void OnExit() {}
 
   virtual void PreUpdate() {}
   virtual void PostUpdate() {}
-
-  void Update() {
-    PreUpdate();
-    m_entities.ManageEntityFlow();
-    m_systems.ExecuteUpdateSystems();
-    PostUpdate();
-  }
-
   virtual void PreRender() {}
   virtual void PostRender() {}
-
-  void Render() {
-    PreRender();
-    m_systems.ExecuteRenderSystems();
-    PostRender();
-  }
-
-  // getters
-  [[nodiscard]] bool  IsInitialized() const { return m_isInitialized; }
-  [[nodiscard]] auto& Entities() { return m_entities; }
-  [[nodiscard]] auto& Components() { return m_components; }
-  [[nodiscard]] auto& Systems() { return m_systems; }
-  [[nodiscard]] auto& Actions() { return m_actions; }
-
-  void SetInitialized(bool a_initialized) { m_isInitialized = a_initialized; }
 };
 
 template <typename S>

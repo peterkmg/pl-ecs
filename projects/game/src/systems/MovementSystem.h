@@ -1,18 +1,18 @@
 #pragma once
-#include <Scene.h>
-#include <ecs/System.h>
+#include <System.h>
+#include <World.h>
 #include <fmt/core.h>
-#include <managers/SystemManager.h>
+#include <raylib.h>
 #include <util/Logger.h>
 
 class MovementSystem2D : public System {
  public:
-  void RegisterInterests(SystemManager& a_systemManager) override {
-    a_systemManager.RegisterForUpdate(OnUpdate);
+  void RegisterInterests(World& a_world) override {
+    a_world.RegisterForRunPhase(RunPhase::UPDATE, MoveEntities);
   }
 
-  static void OnUpdate(Scene& a_scene) {
-    a_scene.Query<CPosition2D, CVelocity2D>().ForEachSequential([](size_t /*entity*/, auto& pos, auto& vel) {
+  static void MoveEntities(World& a_world) {
+    a_world.ForEach<CPosition2D, CVelocity2D>([](size_t /*entity*/, auto& pos, auto& vel) {
       pos.x += vel.x;
       pos.y += vel.y;
 
@@ -22,17 +22,18 @@ class MovementSystem2D : public System {
   }
 };
 
-class MovementSystem3D : public System {
- public:
-  void RegisterInterests(SystemManager& a_systemManager) override {
-    a_systemManager.RegisterForUpdate(OnUpdate);
-  }
+// class MovementSystem3D : public System {
+//  public:
+//   void RegisterInterests(SystemManager& a_systemManager) override {
+//     a_systemManager.RegisterForUpdate(OnUpdate);
+//   }
 
-  static void OnUpdate(Scene& a_scene) {
-    a_scene.Query<CPosition3D, CVelocity3D>().ForEachSequential([](size_t /*entity*/, auto& pos, auto& vel) {
-      pos.x += vel.x;
-      pos.y += vel.y;
-      pos.z += vel.z;
-    });
-  }
-};
+//   static void OnUpdate(Scene& a_scene) {
+//     a_scene.Query<CPosition3D, CVelocity3D>().ForEachSequential(
+//         [](size_t /*entity*/, auto& pos, auto& vel) {
+//           pos.x += vel.x;
+//           pos.y += vel.y;
+//           pos.z += vel.z;
+//         });
+//   }
+// };

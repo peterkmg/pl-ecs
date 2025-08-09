@@ -2,7 +2,17 @@
 
 #include <concepts>
 
-class SystemManager;
+class World;
+
+enum class RunPhase : uint8_t {
+  PRE_UPDATE = 0,
+  UPDATE,
+  POST_UPDATE,
+  PRE_RENDER,
+  RENDER,
+  POST_RENDER,
+  MAX
+};
 
 class System {
  public:
@@ -13,7 +23,7 @@ class System {
   virtual ~System()                = default;
   System()                         = default;
 
-  virtual void RegisterInterests(SystemManager&) = 0;
+  virtual void RegisterInterests(World&) = 0;
 };
 
 template <typename S>

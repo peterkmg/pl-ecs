@@ -10,6 +10,4 @@ using f32_t  = float;
 using f64_t  = double;
 using f128_t = long double;
 
-#include <raylib.h>
-
 #define EAPI __declspec(dllexport)

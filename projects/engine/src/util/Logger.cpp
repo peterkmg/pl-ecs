@@ -46,12 +46,12 @@ Log& Log::Get() {
   return instance;
 }
 
-void Log::Error(std::string_view a_msg) { m_logger->error(a_msg); }
-void Log::Warn(std::string_view a_msg) { m_logger->warn(a_msg); }
-void Log::Info(std::string_view a_msg) { m_logger->info(a_msg); }
-void Log::Debug(std::string_view a_msg) { m_logger->debug(a_msg); }
-void Log::Trace(std::string_view a_msg) { m_logger->trace(a_msg); }
-void Log::Critical(std::string_view a_msg) {
+void Log::LogError(std::string_view a_msg) { m_logger->error(a_msg); }
+void Log::LogWarn(std::string_view a_msg) { m_logger->warn(a_msg); }
+void Log::LogInfo(std::string_view a_msg) { m_logger->info(a_msg); }
+void Log::LogDebug(std::string_view a_msg) { m_logger->debug(a_msg); }
+void Log::LogTrace(std::string_view a_msg) { m_logger->trace(a_msg); }
+void Log::LogCritical(std::string_view a_msg) {
   m_logger->critical(a_msg);
   throw std::runtime_error(std::string(a_msg));
 }
