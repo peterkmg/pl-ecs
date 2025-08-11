@@ -4,7 +4,7 @@
 
 class World;
 
-enum class RunPhase : uint8_t {
+enum class RunPhase : u8_t {
   PRE_UPDATE = 0,
   UPDATE,
   POST_UPDATE,
@@ -13,6 +13,13 @@ enum class RunPhase : uint8_t {
   POST_RENDER,
   MAX
 };
+
+enum class ActionState : u8_t {
+  BEGIN,
+  END,
+};
+
+enum class ActionType : u32_t;
 
 class System {
  public:

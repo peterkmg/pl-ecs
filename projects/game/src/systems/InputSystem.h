@@ -4,6 +4,8 @@
 #include <World.h>
 #include <raylib.h>
 
+#include "ActionType.h"
+
 class InputSystem : public System {
  public:
   void RegisterInterests(World& a_world) override {
@@ -11,10 +13,10 @@ class InputSystem : public System {
   }
 
   static void ProcessInput(World& world) {
-    if (IsKeyPressed(KEY_C)) { world.TriggerAction("BS_CLEAR", ActionState::BEGIN); }
+    if (IsKeyPressed(KEY_C)) { world.TriggerAction(ActionType::BS_CLEAR, ActionState::BEGIN); }
 
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-      world.TriggerAction("BS_SPAWN", ActionState::BEGIN);
+      world.TriggerAction(ActionType::BS_SPAWN, ActionState::BEGIN);
     }
   }
 };

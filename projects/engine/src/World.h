@@ -13,12 +13,8 @@
 
 #include "ComponentPool.h"
 #include "Registry.h"
+#include "System.h"
 #include "util/Logger.h"
-
-enum class ActionState : uint8_t {
-  BEGIN,
-  END,
-};
 
 class World {
   friend class Scene;
@@ -29,7 +25,7 @@ class World {
   using update_func_list_t = std::vector<update_func_t>;
   using action_func_list_t = std::vector<action_func_t>;
 
-  using action_map_t = ankerl::unordered_dense::map<std::string_view, action_func_t>;
+  using action_map_t = ankerl::unordered_dense::map<ActionType, action_func_t>;
 
   std::vector<ComponentPool>           m_pools;  // contiguous pools per component type
   std::vector<std::unique_ptr<System>> m_systems;
@@ -43,10 +39,10 @@ class World {
   action_map_t                    m_actionCallbacks;
   std::vector<update_func_list_t> m_systemCallbacks;
 
-  std::vector<int32_t> m_activeEntities;  // 1 for active, 0 for inactive
-  size_t               m_entityCount  = 0;
-  size_t               m_nextEntityId = 0;
-  std::queue<size_t>   m_reusableEntityIds;
+  std::vector<i32_t> m_activeEntities;  // 1 for active, 0 for inactive
+  size_t             m_entityCount  = 0;
+  size_t             m_nextEntityId = 0;
+  std::queue<size_t> m_reusableEntityIds;
 
   size_t m_entityResizeIncrement;
   // size_t m_componentResizeIncrement;
@@ -145,18 +141,14 @@ class World {
     m_systemCallbacks[static_cast<size_t>(a_phase)].emplace_back(std::move(a_func));
   }
 
-  void RegisterForAction(std::string_view a_action, action_func_t a_func) {
-    if (a_action.empty()) {
-      Log::Error("Attempted to register with empty action name.");
-      return;
-    }
-
+  void RegisterForAction(ActionType a_action, action_func_t a_func) {
     if (auto iter = m_actionCallbacks.find(a_action); iter != m_actionCallbacks.end()) {
-      Log::Warn("Callback already registered for action '{}'.", a_action);
+      Log::Error("Attempted to register callback for action '{}' that is already registered.",
+                 static_cast<u32_t>(a_action));
       return;
     }
 
-    Log::Debug("Registering callback for action '{}'.", a_action);
+    Log::Debug("Registering callback for action '{}'.", static_cast<u32_t>(a_action));
     m_actionCallbacks[a_action] = {std::move(a_func)};
   }
 
@@ -167,7 +159,7 @@ class World {
            std::views::filter([this](size_t idx) { return m_activeEntities[idx] == 1; });
   }
 
-  void TriggerAction(std::string_view a_action, ActionState a_state) {
+  void TriggerAction(ActionType a_action, ActionState a_state) {
     if (auto iter = m_actionCallbacks.find(a_action); iter != m_actionCallbacks.end()) {
       iter->second(*this, a_state);
     }

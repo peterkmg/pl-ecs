@@ -5,14 +5,15 @@
 #include <fmt/core.h>
 #include <raylib.h>
 
+#include "ActionType.h"
 #include "Components.h"
 #include "util/Logger.h"
 
 class BunnySystem : public System {
  public:
   void RegisterInterests(World& a_world) override {
-    a_world.RegisterForAction("BS_SPAWN", SpawnBunnies);
-    a_world.RegisterForAction("BS_CLEAR", [](World& a_world, ActionState a_state) {
+    a_world.RegisterForAction(ActionType::BS_SPAWN, SpawnBunnies);
+    a_world.RegisterForAction(ActionType::BS_CLEAR, [](World& a_world, ActionState a_state) {
       if (a_state != ActionState::BEGIN) { return; }
 
       size_t count = 0;
