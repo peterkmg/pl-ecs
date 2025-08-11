@@ -49,16 +49,18 @@ class PackedStorage {
     return itemId;
   }
 
-  [[nodiscard]] bool Has(size_t itemId) const {
-    return itemId < m_sparse.size() && m_sparse[itemId].has_value();
+  [[nodiscard]] bool Has(size_t a_itemId) const {
+    return a_itemId < m_sparse.size() && m_sparse[a_itemId].has_value();
   }
 
-  auto& Get(this auto&& self, size_t itemId) { return self.m_dense[self.m_sparse[itemId].value()]; }
+  auto& Get(this auto&& self, size_t a_itemId) {
+    return self.m_dense[self.m_sparse[a_itemId].value()];
+  }
 
-  void Remove(size_t itemId) {
-    if (!Has(itemId)) { return; }
+  void Remove(size_t a_itemId) {
+    if (!Has(a_itemId)) { return; }
 
-    const size_t idx     = m_sparse[itemId].value();
+    const size_t idx     = m_sparse[a_itemId].value();
     const size_t idxLast = m_dense.size() - 1;
 
     if (idx != idxLast) {
@@ -72,8 +74,8 @@ class PackedStorage {
 
     m_dense.pop_back();
     m_reverse.pop_back();
-    m_sparse[itemId] = std::nullopt;
-    m_freeIds.push(itemId);
+    m_sparse[a_itemId] = std::nullopt;
+    m_freeIds.push(a_itemId);
   }
 
   std::vector<T>&       Dense() { return m_dense; }

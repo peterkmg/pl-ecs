@@ -3,6 +3,8 @@
 #include <tuple>
 #include <typeindex>
 
+#include "Component.h"
+
 template <typename T, template <typename...> class Template>
 concept IsInstantiationOf = requires {
   []<typename... Args>(const Template<Args...>&) { return true; }(std::declval<T>());
@@ -50,6 +52,29 @@ inline constexpr auto tag = tag_t<T>{};
 template <typename... T>
 inline constexpr auto tag_list = tag_list_t<T...>{};
 
+template <typename... Cs>
+concept DerivedComponents = (DerivedComponent<Cs> && ...);
+
+template <typename T>
+concept TupleWithDerivedComponents = []<std::size_t... I>(std::index_sequence<I...>) {
+  return (DerivedComponent<std::tuple_element_t<I, T>> && ...);
+}(std::make_index_sequence<std::tuple_size_v<T>>());
+
+template <typename T>
+concept NonEmptyTupleWithDerivedComponents = NonEmptyTuple<T> && TupleWithDerivedComponents<T>;
+
 struct typeid_hash {
   size_t operator()(std::type_index const& a_ti) const noexcept { return a_ti.hash_code(); }
 };
+
+template <typename... Ts>
+static constexpr size_t GetIndex(std::type_index a_type) {
+  size_t idx = 0;
+  (void)((a_type == typeid(Ts) ? true : (++idx, false)) || ...);
+  return idx;
+}
+
+template <typename... Ts>
+static constexpr size_t GetCount() {
+  return sizeof...(Ts);
+}

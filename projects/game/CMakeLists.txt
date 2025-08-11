@@ -1,53 +1,53 @@
-project("PLGame" VERSION 1.0.0 LANGUAGES CXX)
+cmake_minimum_required(VERSION 3.27)
 
-set(game ${PROJECT_NAME})
-
-file(GLOB_RECURSE headers "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h")
-file(GLOB_RECURSE sources "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
+project("pl-game" VERSION 1.0.0 LANGUAGES CXX)
 
 find_package(fmt CONFIG REQUIRED)
+find_package(raylib CONFIG REQUIRED)
 
-set(dependencies ${engine} fmt::fmt raylib)
+set(game_dependencies
+  pl-ecs
+  fmt::fmt
+  raylib
+)
 
-add_executable(${game} ${headers} ${sources})
+file(GLOB_RECURSE game_headers "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h")
+file(GLOB_RECURSE game_sources "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
 
-set_target_properties(${game} PROPERTIES ENABLE_EXPORTS ON)
+add_executable(${PROJECT_NAME} ${game_headers} ${game_sources})
+
+set_target_properties(${PROJECT_NAME} PROPERTIES
+  ENABLE_EXPORTS ON
+  CXX_STANDARD 23
+  CXX_STANDARD_REQUIRED ON
+)
 
 if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
-  target_compile_options(${game} PRIVATE -O3)
-# else()
-#   target_compile_options(${game} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
-#   target_link_options(${game} PRIVATE -fsanitize=address,undefined)
+  if(MSVC)
+    target_compile_options(${PROJECT_NAME} PRIVATE /O2)
+  else()
+    target_compile_options(${PROJECT_NAME} PRIVATE -O3)
+  endif()
 endif()
 
 if(MSVC)
-  target_compile_options(${game} PRIVATE /W4)
+  target_compile_options(${PROJECT_NAME} PRIVATE /W4)
 else()
-  target_compile_options(${game} PRIVATE -Wall -Wextra)
+  target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
-target_compile_definitions(${game} PRIVATE _UNICODE)
-target_compile_features(${game} PRIVATE cxx_std_23)
-target_precompile_headers(${game} PRIVATE PCH.h)
-target_include_directories(${game} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(${game} PRIVATE ${dependencies})
+target_compile_definitions(${PROJECT_NAME} PRIVATE _UNICODE)
+target_precompile_headers(${PROJECT_NAME} PRIVATE PCH.h)
+target_include_directories(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_link_libraries(${PROJECT_NAME} PRIVATE ${game_dependencies})
 
-if(WIN32)
-  add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-    COMMAND ${CMAKE_COMMAND}
-    -DENGINE_BINARY_DIR=${${engine}_BINARY_DIR}
-    -DGAME_BINARY_DIR=${CMAKE_CURRENT_BINARY_DIR}
-    -P ${CMAKE_SOURCE_DIR}/cmake/copy_shared_libraries.cmake
-    COMMAND_EXPAND_LISTS
-  )
-endif()
-
-add_custom_command(TARGET ${game} POST_BUILD
-  COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/resources" $<TARGET_FILE_DIR:${game}>/resources
-  COMMAND_EXPAND_LISTS
+add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_directory
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources"
+    $<TARGET_FILE_DIR:${PROJECT_NAME}>/resources
+  COMMENT "Copying game resources to build directory"
 )
 
-# ---- Tests ----
 if(BUILD_TESTING)
-  add_ut(${game} ${dependencies})
+  add_ut(${PROJECT_NAME} ${game_dependencies})
 endif()

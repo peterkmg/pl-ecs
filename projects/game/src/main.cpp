@@ -1,4 +1,5 @@
 #include <Engine.h>
+#include <raylib.h>
 #include <util/Logger.h>
 
 #include "Components.h"
@@ -9,8 +10,8 @@
 #include "systems/MovementSystem.h"
 
 // TODO(pk): Move to config
-constexpr i16_t INIT_WIDTH  = 1280;
-constexpr i16_t INIT_HEIGHT = 720;
+constexpr i16_t INIT_WIDTH  = 900;
+constexpr i16_t INIT_HEIGHT = 600;
 
 constexpr const char* TITLE = "PL-ecs";
 // constexpr const char* LOG_NAME    = "pl-log";
@@ -44,20 +45,8 @@ auto RegisterSystems() {
 }
 
 i32_t main() {
-  Log::Trace("Game start");
-
-  // Debug: construct a World directly to isolate crash location
-  // {
-  //   Log::Trace("Debug: constructing test World directly");
-  //   World testWorld(tag_list<CPosition2D, CVelocity2D, CColor, CTexture2D>,
-  //                   tag_list<MovementSystem2D, BunnySystem, DrawSystem2D>, 1000, 1000);
-  //   World k = std::move(testWorld);
-
-  //   std::vector<World> worlds;
-  //   worlds.reserve(2);
-  //   worlds.push_back(std::move(k));
-  //   Log::Trace("Debug: test World constructed successfully");
-  // }
+  InitWindow(INIT_WIDTH, INIT_HEIGHT, TITLE);
+  Log::SetLogLevel(spdlog::level::trace);
 
   auto& engine = Engine::Get();
   Log::Trace("Engine acquired");
@@ -65,19 +54,9 @@ i32_t main() {
   auto scene = engine.AddScene<GameScene>();
   Log::Trace("Scene added");
 
-  InitWindow(INIT_WIDTH, INIT_HEIGHT, TITLE);
-  Log::Trace("Window initialized");
+  SetTargetFPS(144);
 
-  try {
-    scene->CreateWorld(RegisterComponents(), RegisterSystems(), 100, 100);
-  } catch (const std::exception& e) {
-    Log::Critical("CreateWorld exception: {}", e.what());
-    return 1;
-  } catch (...) {
-    Log::Critical("CreateWorld unknown exception");
-    return 1;
-  }
-
+  scene->CreateWorld(RegisterComponents(), RegisterSystems(), 100000, 5000, 100000, 5000);
   Log::Trace("World created");
 
   // switch to first scene

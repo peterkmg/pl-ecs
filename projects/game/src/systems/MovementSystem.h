@@ -12,7 +12,7 @@ class MovementSystem2D : public System {
   }
 
   static void MoveEntities(World& a_world) {
-    a_world.ForEach<CPosition2D, CVelocity2D>([](size_t /*entity*/, auto& pos, auto& vel) {
+    a_world.Query<CPosition2D, CVelocity2D>().ForEach([](size_t /*entity*/, auto& pos, auto& vel) {
       pos.x += vel.x;
       pos.y += vel.y;
 

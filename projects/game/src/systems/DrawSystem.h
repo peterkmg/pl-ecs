@@ -12,7 +12,7 @@ class DrawSystem2D : public System {
   }
 
   static void Draw(World& a_world) {
-    a_world.ForEach<CPosition2D, CTexture2D, CColor>(
+    a_world.Query<CPosition2D, CTexture2D, CColor>().ForEach(
         [](size_t /*entity*/, auto& pos, auto& tex, auto& col) {
           DrawTexture(tex, pos.x, pos.y, col);
         });

@@ -36,8 +36,8 @@ class BunnySystem : public System {
     for (auto i = 0; i < 5000; ++i) {
       a_world.CreateEntity(CTexture2D(tex), CPosition2D(GetMousePosition()),
                            CVelocity2D({
-                               {.x = static_cast<f32_t>(GetRandomValue(-250, 250)) / 60.0F,
-                                .y = static_cast<f32_t>(GetRandomValue(-250, 250)) / 60.0F}
+                               {.x = static_cast<f32_t>(GetRandomValue(-40, 40)) / 60.0F,
+                                .y = static_cast<f32_t>(GetRandomValue(-40, 40)) / 60.0F}
       }),
                            CColor({{.r = static_cast<u8_t>(GetRandomValue(50, 240)),
                                     .g = static_cast<u8_t>(GetRandomValue(50, 240)),

@@ -1,17 +1,17 @@
 #pragma once
 
-#include <unordered_map>
+#include <memory>
+#include <typeindex>
 
 #include "Scene.h"
+#include "util/Logger.h"
 
 class Engine {
-  using scene_map =
+  using scene_map_t =
       ankerl::unordered_dense::map<std::type_index, std::shared_ptr<Scene>, typeid_hash>;
 
-  scene_map       m_scenes;
+  scene_map_t     m_scenes;
   std::type_index m_activeSceneType = typeid(void);
-
-  std::function<void()> m_currentUpdate;
 
   Engine() = default;
 
@@ -25,6 +25,17 @@ class Engine {
   static Engine& Get() {
     static Engine instance;
     return instance;
+  }
+
+  void Update() {
+    if (m_activeSceneType == typeid(void)) { return; }
+
+    if (auto iter = m_scenes.find(m_activeSceneType); iter != m_scenes.end()) {
+      iter->second->ExecuteFlow();
+    } else {
+      Log::Error("Active scene type not found in scene map, resetting active scene");
+      m_activeSceneType = typeid(void);
+    }
   }
 
   template <DerivedScene S>
@@ -65,7 +76,6 @@ class Engine {
         scene->OnEnter();
       }
 
-      m_currentUpdate = [scene]() { scene->ExecuteFlow(); };
       return;
     }
 
@@ -80,10 +90,5 @@ class Engine {
 
     Log::Error("Attempted to retrieve unknown scene type.");
     return nullptr;
-  }
-
-  void Update() {
-    if (!m_currentUpdate) { return; }
-    m_currentUpdate();
   }
 };

@@ -1,58 +1,49 @@
 #pragma once
 
-#include <utility>
+#include <ankerl/unordered_dense.h>
 
+#include <limits>
+#include <stdexcept>
+
+#include "Registry.h"
 #include "World.h"
+#include "util/Logger.h"
 
 class Engine;
 
 class Scene {
-  friend Engine;
+  friend class Engine;
 
-  std::vector<World> m_worlds;
+  ankerl::unordered_dense::map<size_t, World> m_worlds;
 
   size_t m_nextWorldId   = 0;
-  size_t m_activeWorldId = 0;
-  size_t m_worldCount    = 0;
+  size_t m_activeWorldId = std::numeric_limits<size_t>::max();  // Invalid ID initially
 
-  bool m_isInitialized      = false;
-  bool m_isWorldInitialized = false;  // should change this logic somehow
+  bool m_isInitialized = false;
+
+  [[nodiscard]] bool HasValidActiveWorld() const {
+    return m_activeWorldId != std::numeric_limits<size_t>::max() &&
+           m_worlds.contains(m_activeWorldId);
+  }
+
+  [[nodiscard]] bool CanExecuteFlow() const { return m_isInitialized && HasValidActiveWorld(); }
 
   void ExecuteFlow(this auto&& self) {
-    if (!self.m_isInitialized || !self.m_isWorldInitialized) { return; }
+    if (!self.CanExecuteFlow()) { return; }
 
-    auto& world = self.m_worlds[self.m_activeWorldId];
+    auto& world     = self.m_worlds.at(self.m_activeWorldId);
+    auto& callbacks = world.GetSystemCallbacks();
 
     self.PreUpdate();
-
-    for (auto& callback : world.m_systemCallbacks[static_cast<size_t>(RunPhase::PRE_UPDATE)]) {
-      callback(world);
-    }
-
-    for (auto& callback : world.m_systemCallbacks[static_cast<size_t>(RunPhase::UPDATE)]) {
-      callback(world);
-    }
-
-    for (auto& callback : world.m_systemCallbacks[static_cast<size_t>(RunPhase::POST_UPDATE)]) {
-      callback(world);
-    }
-
+    for (auto& func : callbacks[static_cast<size_t>(RunPhase::PRE_UPDATE)]) { func(world); }
+    for (auto& func : callbacks[static_cast<size_t>(RunPhase::UPDATE)]) { func(world); }
+    for (auto& func : callbacks[static_cast<size_t>(RunPhase::POST_UPDATE)]) { func(world); }
     self.PostUpdate();
 
     self.PreRender();
-
-    for (auto& callback : world.m_systemCallbacks[static_cast<size_t>(RunPhase::PRE_RENDER)]) {
-      callback(world);
-    }
-
-    for (auto& callback : world.m_systemCallbacks[static_cast<size_t>(RunPhase::RENDER)]) {
-      callback(world);
-    }
-
-    for (auto& callback : world.m_systemCallbacks[static_cast<size_t>(RunPhase::POST_RENDER)]) {
-      callback(world);
-    }
-
+    for (auto& func : callbacks[static_cast<size_t>(RunPhase::PRE_RENDER)]) { func(world); }
+    for (auto& func : callbacks[static_cast<size_t>(RunPhase::RENDER)]) { func(world); }
+    for (auto& func : callbacks[static_cast<size_t>(RunPhase::POST_RENDER)]) { func(world); }
     self.PostRender();
   }
 
@@ -65,33 +56,61 @@ class Scene {
   virtual ~Scene()               = default;
 
   template <DerivedComponent... Cs, DerivedSystem... Ss>
-  [[maybe_unused]] size_t CreateWorld(RegisteredComponents<Cs...>&& a_rc,
-                                      RegisteredSystems<Ss...>&&    a_rs,
-                                      size_t                        a_initialCapacity = 1000,
-                                      size_t                        a_resizeIncrement = 1000) {
+  [[maybe_unused]] std::pair<size_t, World&> CreateWorld(RegisteredComponents<Cs...> a_rc,
+                                                         RegisteredSystems<Ss...>    a_rs,
+                                                         size_t a_entityInitialCapacity    = 500,
+                                                         size_t a_entityResizeIncrement    = 250,
+                                                         size_t a_componentInitialCapacity = 1000,
+                                                         size_t a_componentResizeIncrement = 500) {
     Log::Trace("Creating World");
+    size_t worldId        = m_nextWorldId++;
+    auto [iter, inserted] = m_worlds.emplace(
+        worldId, World(a_rc, a_rs, a_entityInitialCapacity, a_entityResizeIncrement,
+                       a_componentInitialCapacity, a_componentResizeIncrement));
 
-    auto& world = m_worlds.emplace_back(a_initialCapacity, a_resizeIncrement);
+    if (!inserted) {
+      Log::Error("Failed to create world - ID collision");
+      throw std::runtime_error("World creation failed");
+    }
+
     Log::Trace("World instantiated");
 
-    world.ConfigureComponents(std::move(a_rc), a_initialCapacity, a_resizeIncrement);
-    world.ConfigureSystems(std::move(a_rs));
+    // If this is the first world, make it active
+    if (!HasValidActiveWorld()) { m_activeWorldId = worldId; }
 
-    Log::Trace("World emplaced");
-
-    m_worldCount++;
-    m_isWorldInitialized = true;
-    return m_nextWorldId++;
+    return {worldId, iter->second};
   }
 
-  // World& GetActiveWorld() { return m_worlds[m_activeWorldId]; }
-
   [[nodiscard]] size_t GetActiveWorldId() const { return m_activeWorldId; }
-  [[nodiscard]] size_t GetWorldCount() const { return m_worldCount; }
+  [[nodiscard]] size_t GetWorldCount() const { return m_worlds.size(); }
+  [[nodiscard]] bool   HasWorld(size_t a_worldId) const { return m_worlds.contains(a_worldId); }
 
-  void ChangeActiveWorld(size_t a_worldId) { m_activeWorldId = a_worldId; }
+  void RemoveWorld(size_t a_worldId) {
+    if (!m_worlds.contains(a_worldId)) { return; }
 
-  World& GetActiveWorld() { return m_worlds[m_activeWorldId]; }
+    m_worlds.erase(a_worldId);
+
+    // If we removed the active world, invalidate or switch to another
+    if (m_activeWorldId == a_worldId) {
+      if (!m_worlds.empty()) {
+        m_activeWorldId = m_worlds.begin()->first;             // Use first available world
+      } else {
+        m_activeWorldId = std::numeric_limits<size_t>::max();  // No worlds left
+      }
+    }
+  }
+
+  void ChangeActiveWorld(size_t a_worldId) {
+    if (m_worlds.contains(a_worldId)) { m_activeWorldId = a_worldId; }
+  }
+
+  [[nodiscard]] auto& GetActiveWorld(this auto&& self) {
+    if (!self.HasValidActiveWorld()) {
+      Log::Error("Attempted to get active world but no valid active world exists");
+      throw std::runtime_error("No valid active world");
+    }
+    return self.m_worlds.at(self.m_activeWorldId);
+  }
 
   virtual void Initialize() {}
   virtual void OnConstruction() {}

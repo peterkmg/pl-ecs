@@ -6,7 +6,7 @@
       "name": "Debug (LLDB)",
       "program": "${workspaceFolder}/build/projects/game/PLGame.exe",
       "args": [],
-      "cwd": "${workspaceFolder}"
+      "cwd": "${workspaceFolder}/build/projects/game"
     },
     {
       "type": "lldb",
@@ -14,7 +14,7 @@
       "name": "Debug Linux (LLDB)",
       "program": "${workspaceFolder}/build/projects/game/PLGame",
       "args": [],
-      "cwd": "${workspaceFolder}"
+      "cwd": "${workspaceFolder}/build/projects/game"
     }
   ]
 }
