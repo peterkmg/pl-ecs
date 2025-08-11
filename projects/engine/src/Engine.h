@@ -69,12 +69,13 @@ class Engine {
 
       m_activeSceneType = typeid(S);
       auto scene        = iter->second;
+
       if (!scene->m_isInitialized) {
         scene->Initialize();
         scene->m_isInitialized = true;
-      } else {
-        scene->OnEnter();
       }
+
+      scene->OnEnter();
 
       return;
     }
