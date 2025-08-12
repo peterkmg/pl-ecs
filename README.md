@@ -325,3 +325,10 @@ world.Query<Position, Velocity>().ForEachViews([](Position& pos, Velocity& vel) 
 | 10,000    | 0.055           | 0.062       |
 | 100,000   | 0.614           | 1.268       |
 | 1,000,000 | 6.262           | 121.612     |
+
+## Future Work
+
+- Component pools can be probably enhanced further, potentially introducing Archetypal component storage may dramatically improve cache coherence, and lookup time.
+- Central memory management solution with custom containers where needed.
+- Investigate query caching further with various benchmarks.
+- Identify places which can benefit from multithreading.
